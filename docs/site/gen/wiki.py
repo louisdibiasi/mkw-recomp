@@ -26,7 +26,7 @@ ALLOWED = [
 ]  # fmt: skip
 STEMS = {sources.slug(stem): stem for stem, _ in ALLOWED}
 RESERVED_IDS = {"main", "nav", "wiki-q"}   # already on the page around the article
-CARD_HEADINGS = 4
+CARD_HEADINGS = 3
 HEADING = re.compile(r"<h([1-6])>(.*?)</h\1>", re.S)
 LINK = re.compile(rf'href="{re.escape(sources.WIKI)}/([^"#?/]+)(#[^"]*)?"')
 
@@ -184,11 +184,8 @@ def _card(page: dict) -> str:
     )
 
 
-def body(page: dict, all_pages: list[dict], t: Callable[..., str]) -> str:
-    """One page's content: heading, sidebar, article and the link to edit it. The "home" page is the wiki's index."""
-    home = page["slug"] == "home"
-    heading = t("wiki.title") if home else escape(page["title"])
-    lead = t("wiki.lead") if home else f'<a href="{filename("home")}">{t("wiki.title")}</a>'
+def _sidebar(page: dict, all_pages: list[dict], t: Callable[..., str]) -> str:
+    """The page list and, under it, the headings of the page being read."""
     listed = []
     for other in all_pages:
         current = ' aria-current="page"' if other["slug"] == page["slug"] else ""
@@ -202,22 +199,38 @@ def body(page: dict, all_pages: list[dict], t: Callable[..., str]) -> str:
             f'<details class="wiki-menu" open><summary>{t("wiki.toc")}</summary>'
             f'<nav aria-label="{t("wiki.toc")}"><ul class="wiki-toc" lang="en" dir="ltr">{contents}</ul></nav></details>'
         )
+    return f"""<details class="wiki-menu" open><summary>{t("wiki.pages")}</summary>
+      <nav aria-label="{t("wiki.pages")}"><ul class="wiki-pages" lang="en" dir="ltr">{"".join(listed)}</ul></nav></details>
+    {contents}"""
+
+
+def body(page: dict, all_pages: list[dict], t: Callable[..., str]) -> str:
+    """One page's content. The "home" page is the index: a filter over one card a page, with no sidebar."""
+    home = page["slug"] == "home"
+    heading = t("wiki.title") if home else escape(page["title"])
+    lead = t("wiki.lead") if home else f'<a href="{filename("home")}">{t("wiki.title")}</a>'
     cards = ""
     if home:
         cards = f'<ul class="wiki-cards">{"".join(_card(p) for p in all_pages if p["slug"] != "home")}</ul>'
     edit = f"{sources.WIKI}/{STEMS[page['slug']]}/_edit"
     if page.get("partial"):
         whole = f"{sources.WIKI}/{STEMS[page['slug']]}"
-        cards = f'<p class="note-i"><a href="{whole}">{t("wiki.partial")}</a></p>' + cards
-    return f"""<div class="pagehead"><h1>{heading}</h1><p class="lead">{lead}</p></div>
-<section class="band wiki" data-wiki>
-  <aside class="wiki-side">
-    <div class="controls wiki-filter"><label>{t("wiki.filter")}<input id="wiki-q" type="search" autocomplete="off"></label></div>
-    <p class="hint wiki-none" role="status" hidden>{t("wiki.none")}</p>
-    <details class="wiki-menu" open><summary>{t("wiki.pages")}</summary>
-      <nav aria-label="{t("wiki.pages")}"><ul class="wiki-pages" lang="en" dir="ltr">{"".join(listed)}</ul></nav></details>
-    {contents}
-  </aside>
+        cards += f'<p class="note-i"><a href="{whole}">{t("wiki.partial")}</a></p>'
+    find = (
+        f'<label>{t("wiki.filter")}<input id="wiki-q" type="search" autocomplete="off"></label>'
+    )
+    none = f'<p class="hint wiki-none" role="status" hidden>{t("wiki.none")}</p>'
+    if home:
+        aside = f'<div class="controls wiki-filter glass">{find}</div>\n  {none}'
+    else:
+        aside = f"""<aside class="wiki-side glass">
+    <div class="controls wiki-filter">{find}</div>
+    {none}
+    {_sidebar(page, all_pages, t)}
+  </aside>"""
+    return f"""<div class="pagehead wiki-head"><h1>{heading}</h1><p class="lead">{lead}</p></div>
+<section class="band wiki{" wiki-index" if home else ""} glow" data-wiki>
+  {aside}
   <article class="wiki-article prose" lang="en" dir="ltr">
     {page["html"]}{cards}
     <p class="wiki-edit"><a href="{edit}">{t("wiki.edit")}</a></p>

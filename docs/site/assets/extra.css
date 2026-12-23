@@ -1,76 +1,125 @@
 /* The wiki and the mod list, on top of site.css and its colours. */
 
-/* ---- wiki: the sidebar beside the article ---- */
-.wiki { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 32px 56px; align-items: start; }
-.wiki-side { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 4px 8px 4px 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- wiki: an acrylic sidebar beside the article's solid panel ---- */
+.pagehead.wiki-head { padding-block: clamp(2rem, 4vw, 3rem) 1.5rem; }
+.pagehead.wiki-head h1 { font-size: clamp(2rem, 4.2vw, 3.25rem); }
+.wiki { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 57.5rem); gap: 24px; align-items: start; padding-block: 2rem 4rem; }
+.wiki-side { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 16px 10px; }
+.wiki-side > .wiki-filter, .wiki-side > .wiki-none { margin-inline: 6px; }
 .wiki-filter { margin-bottom: 8px; }
 .wiki-filter label, .wiki-filter input { width: 100%; }
+.wiki-filter input { background: var(--ink); height: 2.6rem; padding-block: 0; font-size: .95rem; }
 .wiki-menu { border: 0; margin-top: 16px; }
-.wiki-menu summary { cursor: pointer; padding: 6px 0; font-style: var(--lean); font-weight: 800; font-stretch: 112%; }
-.wiki-menu ul { list-style: none; margin: 6px 0 0; padding: 0; padding-inline: 4px; }
-.wiki-menu a { display: block; position: relative; isolation: isolate; padding: 5px 12px; color: var(--heading); text-decoration: none; font-size: .92rem; line-height: 1.4; }
+.wiki-menu summary { cursor: pointer; padding: 6px 8px; font-style: var(--lean); font-weight: 800; font-stretch: 112%; }
+.wiki-menu ul { list-style: none; margin: 4px 0 0; padding: 0; padding-inline: 4px; }
+.wiki-menu a { display: block; position: relative; isolation: isolate; padding: 6px 10px; color: var(--heading); text-decoration: none; font-size: .9rem; line-height: 1.4; }
 .wiki-menu a::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 4px; transform: skewX(var(--slant)); }
 .wiki-menu a:hover { color: var(--text); }
-.wiki-menu a:hover::before { background: var(--raised); }
+.wiki-menu a:hover::before { background: #ffffff12; }
 .wiki-menu a[aria-current="page"] { color: #fff; font-weight: 700; }
 .wiki-menu a[aria-current="page"]::before { background: var(--blue); }
-.wiki-toc .level-3 a { padding-inline-start: 26px; font-size: .86rem; color: var(--dim); }
-.wiki-toc .level-4 a, .wiki-toc .level-5 a, .wiki-toc .level-6 a { padding-inline-start: 40px; font-size: .83rem; color: var(--dim); }
-.wiki-toc .level-3 a:hover, .wiki-toc .level-4 a:hover { color: var(--text); }
+.wiki-toc .level-3 a { padding-inline-start: 24px; font-size: .84rem; }
+.wiki-toc .level-4 a, .wiki-toc .level-5 a, .wiki-toc .level-6 a { padding-inline-start: 36px; font-size: .82rem; }
 
-.wiki-article { min-width: 0; max-width: 860px; padding: 0; }
+.wiki-article { min-width: 0; padding: clamp(18px, 4vw, 48px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-size: 1.04rem; line-height: 1.75; }
 .wiki-article > :first-child { margin-top: 0; }
-.wiki-article h2 { font-size: clamp(1.4rem, 2.2vw, 1.75rem); margin: 1.8em 0 .6em; padding-top: .7em; border-top: 1px solid var(--line); }
+.wiki-article h2 { font-size: clamp(1.4rem, 2.2vw, 1.75rem); line-height: 1.25; margin: 1.9em 0 .7em; padding-top: 1em; border-top: 1px solid var(--hover); }
 .wiki-article h2:first-child { padding-top: 0; border-top: 0; }
-.wiki-article h3 { font-size: 1.15rem; margin: 1.6em 0 .5em; }
-.wiki-article p, .wiki-article li { max-width: 72ch; }
-.wiki-article ul, .wiki-article ol { padding-inline-start: 1.3em; }
+.wiki-article h3 { position: relative; font-size: 1.2rem; line-height: 1.35; margin: 2em 0 .6em; padding-inline-start: 16px; }
+.wiki-article h3::before { content: ""; position: absolute; inset-inline-start: 1px; top: .15em; bottom: .15em; width: 5px; background: var(--blue-hot); transform: skewX(var(--slant)); }
+.wiki-article h2 + h3 { margin-top: 0; }
+.wiki-article h4, .wiki-article h5, .wiki-article h6 { font-size: 1rem; line-height: 1.4; margin: 1.7em 0 .4em; color: var(--sky); }
+.wiki-article p, .wiki-article li { max-width: 70ch; }
+.wiki-article ul, .wiki-article ol { padding-inline-start: 1.4em; }
+.wiki-article li { margin-bottom: .55em; }
 .wiki-article li::marker { color: var(--sky); }
-.wiki-article pre { max-width: 100%; }
-.wiki-article .scroll { margin: 0 0 1.2em; border: 1px solid var(--line); border-radius: 8px; }
+.wiki-article :not(pre) > code { background: #2c64d833; color: #dce7ff; }
+.wiki-article pre { max-width: 100%; margin: 0 0 1.4em; padding: 16px 18px; line-height: 1.65; border-color: var(--hover); }
+.wiki-article .scroll { margin: 0 0 1.4em; border: 1px solid var(--hover); border-radius: 8px; }
+.wiki-article table { font-size: .92rem; line-height: 1.55; }
+.wiki-article th { background: var(--raised); color: var(--text); }
+.wiki-article th, .wiki-article td { padding: 10px 14px; }
+.wiki-article tbody tr:nth-child(even) { background: #ffffff08; }
+.wiki-article tbody tr:last-child td { border-bottom: 0; }
 .wiki-article td code { overflow-wrap: normal; white-space: nowrap; }
-.wiki-article blockquote { margin: 0 0 1em; padding-inline-start: 16px; border-inline-start: 3px solid var(--blue); color: var(--heading); }
+.wiki-article blockquote { margin: 0 0 1.2em; padding: 12px 18px; border-inline-start: 3px solid var(--blue); background: var(--bg); color: var(--heading); }
+.wiki-article blockquote p:last-child { margin: 0; }
 .wiki-edit { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: .9rem; }
 
-/* the index: one block a page */
-.wiki-article .wiki-cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 28px 32px; }
-.wiki-cards > li { border-top: 3px solid var(--blue); padding-top: 14px; }
-.wiki-article .wiki-cards h2 { font-size: 1.2rem; margin: 0 0 8px; padding: 0; border: 0; }
+/* the index: a filter over one card a page */
+.wiki-index { display: block; }
+.wiki-index > .wiki-filter { max-width: 28rem; padding: 14px 16px; margin-bottom: 20px; }
+.wiki-index .wiki-article { padding: 0; background: none; border: 0; }
+.wiki-article .wiki-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 16px; }
+.wiki-article .wiki-cards > li { position: relative; margin: 0; padding: 20px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; transition: transform .55s var(--ease), background-color .55s; }
+.wiki-article .wiki-cards > li:hover, .wiki-article .wiki-cards > li:focus-within { transform: translateY(-4px); background: var(--raised); }
+.wiki-article .wiki-cards h2 { font-size: 1.2rem; margin: 0 0 10px; padding: 0; border: 0; }
 .wiki-cards h2 a { color: var(--text); text-decoration: none; }
-.wiki-cards h2 a:hover { color: var(--sky); }
-.wiki-article .wiki-cards ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
-.wiki-cards ul li { margin-bottom: 4px; }
-.wiki-cards ul a { color: var(--heading); text-decoration: none; }
+.wiki-cards h2 a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; } /* the whole card opens the page */
+.wiki-article .wiki-cards ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; line-height: 1.45; }
+.wiki-article .wiki-cards ul li { margin-bottom: 6px; }
+.wiki-cards ul a { position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--heading); text-decoration: none; }
+.wiki-index .wiki-article .note-i { margin: 20px 0 0; }
+.wiki-index .wiki-edit { max-width: none; margin-top: 20px; }
 .wiki-cards ul a:hover { color: var(--sky); text-decoration: underline; }
 
 @media (max-width: 900px) {
-  .wiki { grid-template-columns: minmax(0, 1fr); }
+  .wiki { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-inline: 14px; }
   .wiki-side { position: static; max-height: none; overflow: visible; }
   .wiki-menu { margin-top: 8px; border-top: 1px solid var(--line); }
-  .wiki-menu summary { padding: 10px 0; }
+  .wiki-menu summary { padding-block: 10px; }
 }
 
 /* ---- mods ---- */
-.modlist > h2 + p { max-width: 66ch; }
-.mods-controls label { flex: 0 1 220px; }
-.mods-controls .mods-search { flex: 1 1 260px; max-width: 520px; }
-.mods-controls input, .mods-controls select { width: 100%; }
-.no-js .modlist [data-count] { display: none; }
-.mod-rows { list-style: none; margin: 0 0 24px; padding: 0; border-bottom: 1px solid var(--line); }
-.mod { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 32px; align-items: center; position: relative; padding: 14px 14px; border-top: 1px solid var(--line); content-visibility: auto; contain-intrinsic-size: auto 84px; }
-.mod:hover { background: var(--panel); }
-.mod::before { content: ""; position: absolute; inset-block: 14px; inset-inline-start: 0; width: 5px; background: var(--blue); transform: skewX(var(--slant)); opacity: 0; transition: opacity .12s; }
-.mod:hover::before, .mod:focus-within::before { opacity: 1; }
+.pagehead:has(+ .modlist) { padding-block: clamp(2rem, 4vw, 3rem) 1.5rem; }
+.modlist { padding-block: 2rem 3.5rem; }
+.mods-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; padding: 14px 16px; margin-bottom: 20px; }
+.mods-bar label { flex: 0 1 12rem; gap: 4px; min-width: 0; font-size: .8rem; }
+.mods-bar .mods-search { flex: 1 1 14rem; max-width: 22rem; }
+.mods-bar input, .mods-bar select { width: 100%; height: 2.6rem; padding-block: 0; font-size: .95rem; background: var(--ink); }
+.mods-bar [data-count] { margin: 0; margin-inline-start: auto; align-self: center; color: var(--heading); }
+.no-js .mods-bar { display: none; }
+
+.mod-grid, .mods-steps, .kinds { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.mod-grid { grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); }
+.mod { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 18px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; transition: transform .55s var(--ease), background-color .55s; }
+.mod:hover, .mod:focus-within { transform: translateY(-4px); background: var(--raised); }
+.mod:has(:focus-visible) { outline: 2px solid var(--sky); outline-offset: 2px; }
+/* before mods.js has run, only the first six (the most liked) are drawn, so that the page does not jump */
+html:not(.no-js) [data-mods]:not([data-ready]) .mod:nth-child(n+7) { display: none; }
+.mod .tag { margin: 0; border: 0; background: #2c64d838; color: #b9ceff; font-size: .75rem; padding: 1px 8px; }
+.mod h3 { margin: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.mod-name { color: var(--text); text-decoration: none; }
+.mod-name:hover { color: var(--text); }
+.mod-name::after { content: ""; position: absolute; inset: 0; border-radius: 12px; } /* the whole card opens the mod */
+.mod-name:focus-visible { outline: none; }
 .mod p { margin: 0; max-width: none; }
-.mod-name { grid-column: 1; font-weight: 700; font-stretch: 108%; color: var(--text); text-decoration: none; overflow-wrap: anywhere; justify-self: start; }
-.mod-name:hover { color: var(--sky); text-decoration: underline; }
-.mod-name + p { grid-column: 1; color: var(--heading); font-size: .875rem; overflow-wrap: anywhere; }
-.mod-stats { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; color: var(--dim); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.mod-by { color: var(--heading); font-size: .875rem; overflow-wrap: anywhere; }
+.mod .mod-stats { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: auto; padding-top: 8px; color: var(--dim); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.mods-more { max-width: none; margin: 24px 0 0; text-align: center; }
+.mods-source { display: flex; flex-wrap: wrap; gap: 4px 20px; max-width: none; margin: 24px 0 0; }
 
-@media (max-width: 700px) {
-  .mods-controls label, .mods-controls .mods-search { flex: 1 1 100%; max-width: none; }
-  .mod { grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding-inline: 12px; }
-  .mod-stats { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+.mods-get, .mods-kinds { padding-block: clamp(2.5rem, 4vw, 3.5rem); }
+.mods-get > h2, .mods-kinds > h2 { font-size: clamp(1.5rem, 2.4vw, 2.2rem); }
+.mods-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); counter-reset: step; margin-bottom: 16px; }
+.mods-steps li { counter-increment: step; padding: 22px 22px 24px; }
+.mods-steps li::before { content: counter(step); display: inline-block; min-width: 2.6rem; margin-bottom: 16px; padding: 2px 12px; text-align: center; border-radius: 4px; background: var(--blue); color: #fff; font-weight: 900; font-size: 1.15rem; transform: skewX(var(--slant)); }
+.mods-steps h3, .kinds h3 { margin-bottom: .4em; }
+.mods-steps p, .kinds p { margin: 0; color: var(--heading); font-size: .95rem; }
+.mods-get .warn { border-radius: 8px; margin-bottom: 14px; }
+.mods-get .warn p { max-width: 90ch; }
+.mods-get .note-i { margin: 0; max-width: none; }
+.kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 24px; }
+.kind { padding: 20px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 0 0 12px 12px; }
+
+@media (max-width: 1000px) { .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .mods-steps { grid-template-columns: minmax(0, 1fr); }
+  .mods-bar label { flex: 1 1 8rem; }
+  .mods-bar .mods-search { flex: 1 1 100%; max-width: none; }
+  .mods-bar [data-count] { flex: 1 1 100%; }
 }
-
-@media (prefers-reduced-motion: reduce) { .mod::before { transition: none; } }
+@media (max-width: 560px) { .kinds { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .mod, .wiki-article .wiki-cards > li { transition: none; } }

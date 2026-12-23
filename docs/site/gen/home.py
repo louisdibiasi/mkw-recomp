@@ -20,7 +20,7 @@ VENDORS = {
     "Intel": ("Intel", "Arc", "Iris", "UHD"),
 }
 ROWS = 8          # rows the chart shows without scrolling
-QUESTIONS = 5     # wiki questions opened from the home page
+QUESTIONS = 6     # wiki questions opened from the home page
 # the figure of each thing PC adds; figures are the same in every language
 PERKS = (("display", "2880p"), ("wide", "48:9"), ("upscaling", "DLSS"), ("play", "4P"),
          ("controls", "Gyro"), ("mods", "200cc"), ("extras", "Turbo"), ("languages", "25"))
@@ -46,7 +46,7 @@ def hero(site: Site, packages: dict) -> str:
     <p class="lead">{site.t("hero.lead")}</p>
     <div class="get">{"".join(buttons)}</div>
     <p class="fine"><span>{site.released_line("hero.released")}</span><a href="download.html">{site.t("hero.other")}</a></p>
-    <p class="fine">{site.t("hero.own")}</p>
+    <p class="fine plain">{site.t("hero.own")}</p>
   </div>
   <a class="cue" href="#launcher"><span>{site.t("hero.more")}</span>{icon("down")}</a>
 </section>
@@ -58,18 +58,17 @@ def launcher(site: Site, shots: list[str], version: str) -> str:
     for i, name in enumerate(shots):
         on = "true" if i == 0 else "false"
         tabs.append(f'<button type="button" role="tab" id="tab-{name}" aria-controls="screen-{name}" aria-selected="{on}">'
-                    f'<b>{site.t("tour." + name)}</b><i aria-hidden="true"></i></button>')
+                    f'<b>{site.t("tour." + name)}</b></button>')
         screens.append(f'<a id="screen-{name}" role="tabpanel" aria-labelledby="tab-{name}" data-zoom '
                        f'data-about="{site.t(f"tour.{name}.v")}" href="{site.root}shots/{site.lang}-{name}.webp">'
                        f'{site.shot(name, lazy=i > 0)}</a>')
     return f"""<section class="band launcher" id="launcher">
-  <div class="sec" data-rise><h2>{site.t("tour.title")}</h2><p>{site.t("tour.sub")}</p></div>
+  <div class="sec" data-rise><h2>{site.t("tour.title")}</h2></div>
   <div class="tabs" role="tablist">{"".join(tabs)}</div>
-  <div class="about"><p id="about">{site.t(f"tour.{shots[0]}.v")}</p>
-    <button type="button" id="hold" aria-pressed="false" data-pause="{site.t("tour.pause")}" data-play="{site.t("tour.resume")}">{site.t("tour.pause")}</button></div>
   <div class="screens">{"".join(screens)}</div>
-  <p class="note-i">{site.t("tour.lead", v=version)} {site.t("tour.zoom")}</p>
-  <dialog id="zoom" aria-label="{site.t("tour.title")}"><button type="button" class="btn small">{site.t("tour.close")}</button><img alt=""></dialog>
+  <p class="about" id="about" aria-live="polite">{site.t(f"tour.{shots[0]}.v")}</p>
+  <p class="note-i">{site.t("tour.lead", v=version)}</p>
+  <dialog id="zoom" aria-label="{site.t("tour.title")}"><div class="zoom-bar"><button type="button" class="btn small">{site.t("tour.close")} <span aria-hidden="true">&#10005;</span></button></div><img alt=""></dialog>
 </section>"""
 
 
@@ -80,7 +79,7 @@ def perks(site: Site) -> str:
         for i, (key, figure) in enumerate(PERKS)
     )
     return f"""<section class="band alt" id="features">
-  <div class="sec" data-rise><h2>{site.t("adds.title")}</h2><p>{site.t("adds.lead")}</p></div>
+  <div class="sec" data-rise><h2>{site.t("adds.title")}</h2></div>
   <ul class="perks">{items}</ul>
 </section>"""
 
@@ -124,32 +123,62 @@ def speed(site: Site) -> str:
         ("low", "run.low"), ("speed", "run.speed"), ("problems", "run.problems"), ("version", "perf.version"),
         ("res", "perf.res"), ("cpu", "perf.cpu")))
     first, last = site.data["releases"]
-    return f"""<section class="band" id="speed">
+    return f"""<section class="band glow" id="speed">
   <div class="sec" data-rise><h2>{site.t("run.title")}</h2><p>{site.t("run.lead")}</p></div>
   <div class="speed" data-rise>
     <div>
       <div class="vendors" role="tablist">{"".join(tabs)}</div>
       <p class="legend"><span class="key-avg"></span>{site.t("run.fps")}<span class="key-low"></span>{site.t("perf.low")}</p>
       <div class="chart" dir="ltr">{"".join(groups)}</div>
-      <p class="note-i">{site.t("perf.chart.note", a=first, b=last)}</p>
+      <p class="note-i">{site.t("run.note", a=first, b=last)}</p>
       <p><a href="performance.html">{site.t("run.all")}</a></p>
     </div>
-    <aside class="detail" aria-live="polite" hidden data-sample="{site.t("run.sample")}">
+    <aside class="detail glass" aria-live="polite" hidden data-sample="{site.t("run.sample")}">
       <h3></h3><p class="big"><output></output><span>{site.t("run.fps")}</span></p>
-      <dl>{facts}</dl><p class="note-i sample"></p><p class="note-i">{site.t("run.speed.note")}</p>
+      <dl>{facts}</dl><p class="note-i">{site.t("run.full")}</p><p class="note-i sample"></p>
     </aside>
   </div>
 </section>"""
 
 
+def frames(site: Site) -> str:
+    """What upscaling and frame generation add on top of the game's own frames (README.md, docs/project/upscaling.md)."""
+    picks = "".join(
+        f'<button type="button" data-times="{n}" aria-pressed="{"true" if n == 2 else "false"}">{label}</button>'
+        for n, label in ((1, site.t("fg.off")), (2, "2x"), (3, "3x"), (4, "4x"))
+    )
+    facts = "".join(
+        f'<li data-rise style="--i:{i}"><h3>{site.t(f"fg.{key}")}</h3><p dir="ltr">'
+        f'{"".join(f"<span>{name}</span>" for name in names)}</p></li>'
+        for i, (key, names) in enumerate((
+            ("up", ("DLSS", "FSR 3.1", "FSR 4")),
+            ("gen", ("DLSS", "FSR 3.1", site.t("fg.own"))),
+            ("delay", ("Reflex", "Anti-Lag 2")),
+        ))
+    )
+    return f"""<section class="band alt" id="frames">
+  <div class="sec" data-rise><h2>{site.t("fg.title")}</h2><p>{site.t("fg.body")}</p></div>
+  <div class="fg">
+    <div class="fg-picks" role="group" aria-label="{site.t("fg.gen")}">{picks}</div>
+    <p class="fg-number" dir="ltr"><span>60</span><b aria-hidden="true">&#8594;</b><output>120</output></p>
+    <p class="fg-unit">{site.t("fg.shown")}</p>
+    <div class="fg-strip" dir="ltr" aria-hidden="true"></div>
+    <p class="fg-key"><span class="real"></span>{site.t("fg.real")}<span class="made"></span>{site.t("fg.made")}</p>
+  </div>
+  <ul class="fg-facts">{facts}</ul>
+  <p class="note-i">{site.t("fg.note")}</p>
+</section>"""
+
+
 def needs(site: Site) -> str:
     rows = "".join(
-        f'<li style="--i:{i}">{icon("check")}<b>{site.t(f"dl.req.{k}")}</b><span>{site.t(f"dl.req.{k}.v")}</span></li>'
+        f'<li class="glass" style="--i:{i}"><span class="tick">{icon("check")}</span><h3>{site.t(f"dl.req.{k}")}</h3>'
+        f'<p>{site.t(f"dl.req.{k}.v")}</p></li>'
         for i, k in enumerate(("os", "cpu", "gpu", "ram", "disk", "game"))
     )
     steps = "".join(f'<li data-rise style="--i:{i}"><h3>{site.t(f"steps.{i}")}</h3><p>{site.t(f"steps.{i}.v")}</p></li>'
                     for i in (1, 2, 3))
-    return f"""<section class="band alt" id="need">
+    return f"""<section class="band glow" id="need">
   <div class="sec" data-rise><h2>{site.t("need.title")}</h2><p>{site.t("need.sub")}</p></div>
   <ul class="check" data-rise>{rows}</ul>
   <div class="sec second" data-rise><h2>{site.t("steps.title")}</h2></div>
@@ -162,8 +191,8 @@ def questions(site: Site) -> str:
     entries = [e for group in site.data["faq"] for e in group["entries"]][:QUESTIONS]
     faq = "".join(f'<details><summary lang="en" dir="ltr">{e["title"]}{icon("down")}</summary>'
                   f'<div class="prose" lang="en" dir="ltr">{e["html"]}</div></details>' for e in entries)
-    return f"""<section class="band split" id="questions">
-  <div class="intro" data-rise><h2>{site.t("qa.title")}</h2><p><a href="help.html">{site.t("qa.more")}</a></p></div>
+    return f"""<section class="band alt" id="questions">
+  <div class="sec" data-rise><h2>{site.t("qa.title")}</h2></div>
   <div class="folds">
     <details><summary>{site.t("status.title")}{icon("down")}</summary><div class="prose"><p>{site.t("status.lead")}</p>{site.known_problems()}
       <p><a href="issues.html">{site.t("status.more")}</a></p></div></details>
@@ -171,6 +200,7 @@ def questions(site: Site) -> str:
       <p><a href="{REPO}/releases">github.com/adriadam10/mkw-recomp/releases</a></p></div></details>
     {faq}
   </div>
+  <p class="folds-more"><a class="btn small ghost" href="help.html">{site.t("qa.more")}</a></p>
 </section>"""
 
 

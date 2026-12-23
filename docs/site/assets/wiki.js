@@ -7,8 +7,10 @@
   const items = [...root.querySelectorAll("li[data-words]")];
   const narrow = window.matchMedia("(max-width: 900px)");
   const menus = [...root.querySelectorAll(".wiki-menu")];
-  // a long list above the article hides the article on a phone
-  if (narrow.matches) for (const menu of menus) menu.open = false;
+  // a long list above the article hides the article on a phone; beside it, on a wide screen, it is open
+  const fold = () => { for (const menu of menus) menu.open = !narrow.matches; };
+  narrow.addEventListener("change", fold);
+  fold();
 
   if (!input) return;
   function filter() {

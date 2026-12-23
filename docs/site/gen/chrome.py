@@ -27,11 +27,11 @@ MENUS = (
 FOOTER = (
     ("nav.group.play", ("download", "performance", "mods", "need")),
     ("nav.help", ("help", "wiki", "issues", "how")),
-    ("nav.group.project", ("changelog", "roadmap", "contribute", "source", "releases", "archive")),
-    ("foot.community", ("discord", "discussions", "github")),
+    ("nav.group.project", ("changelog", "roadmap", "source", "releases", "archive")),
+    ("foot.community", ("discord", "discussions", "contribute")),
 )
 LABELS = {
-    "need": "need.title", "wiki": "nav.wiki", "source": "foot.source", "releases": "foot.releases",
+    "download": "hero.other", "help": "nav.faq", "need": "need.title", "wiki": "nav.wiki", "source": "foot.source", "releases": "foot.releases",
     "archive": "foot.archive", "github": "foot.tracker",
 }
 OUTSIDE = {
@@ -100,19 +100,23 @@ def footer(site: Site, name: str, root: str, local: str) -> str:
         for label, items in FOOTER
     )
     get = "".join(
-        f'<a class="btn{ghost}" href="{local}download.html">{icon(system)}<span>{site.t("hero.download_" + system)}</span></a>'
+        f'<a class="btn small{ghost}" href="{local}download.html">{icon(system)}<span>{site.t("hero.download_" + system)}</span></a>'
         for system, ghost in (("windows", " light"), ("linux", " ghost"))
     )
     return f"""<footer>
   <div class="stripes" aria-hidden="true"></div>
-  <div class="foot-head">
-    <div><p class="wordmark" dir="ltr">MKW Recomp</p><p>{site.released_line("hero.released")}. {site.t("foot.tag")}</p></div>
-    <p class="actions">{get}</p>
+  <div class="foot">
+    <div class="foot-id">
+      <p class="wordmark" dir="ltr">MKW Recomp</p>
+      <p>{site.released_line("hero.released")}</p>
+      <p class="actions">{get}</p>
+    </div>
+    <div class="foot-cols">{columns}</div>
   </div>
-  <div class="foot-cols">{columns}</div>
   <div class="foot-legal">
-    <p>{site.t("foot.unofficial")}</p>
-    <p>{site.t("foot.mit")} {site.t("foot.gpu")} {site.t("foot.marks")}</p>
-    <p><a href="#top">{site.t("foot.top")}</a></p>
+    <div><h2>{site.t("foot.h.unofficial")}</h2><p>{site.t("foot.unofficial")}</p></div>
+    <div><h2>{site.t("foot.h.licence")}</h2><p>{site.t("foot.mit")}</p><p>{site.t("foot.tux")}</p></div>
+    <div><h2>{site.t("foot.h.marks")}</h2><p>{site.t("foot.gpu")}</p><p>{site.t("foot.ms")}</p></div>
   </div>
+  <div class="foot-end"><a class="btn small up" href="#top">{icon("up")}<span>{site.t("foot.top")}</span></a></div>
 </footer>"""

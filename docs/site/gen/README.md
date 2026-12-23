@@ -11,3 +11,4 @@
 | `seo.py` | Canonical links, share card tags, structured data and the sitemap |
 | `icons.py` | The inline icons (Windows, Tux, Discord, GitHub, arrow, tick) |
 | `sources.py` | Reads `CHANGELOG.md`, `docs/project/` (roadmap, performance), the wiki and the latest release |
+| `inner.py` | The help, issues, changelog, how it works and contribute pages |

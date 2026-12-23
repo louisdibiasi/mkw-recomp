@@ -161,3 +161,16 @@ def test_a_real_link_out_of_the_wiki_is_not_read(tmp_path):
     except OSError:
         pytest.skip("this system does not let the test make a symlink")
     assert "from-outside-the-wiki" not in published(folder)
+
+
+def test_an_index_card_names_at_most_three_topics():
+    headings = [(f"h{i}", f"Topic {i}") for i in range(6)]
+    page = {"slug": "faq", "title": "FAQ", "headings": headings, "text": "", "html": ""}
+    card = wiki._card(page)
+    assert card.count('href="faq.html#') == 3 and "Topic 3" not in card.split("<ul>")[1]
+
+
+def test_the_index_does_not_list_the_pages_twice_and_an_article_has_an_acrylic_sidebar(pages):
+    home, faq = wiki.body(pages[0], pages, t), wiki.body(pages[2], pages, t)
+    assert 'class="wiki-pages"' not in home and 'id="wiki-q"' in home
+    assert 'class="wiki-side glass"' in faq and 'class="wiki-pages"' in faq

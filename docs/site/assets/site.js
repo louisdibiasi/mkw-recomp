@@ -5,23 +5,39 @@
   const json = (id) => { const el = document.getElementById(id); return el ? JSON.parse(el.textContent) : null; };
 
   const burger = $(".burger"), nav = $("#nav");
-  burger.addEventListener("click", () => {
-    burger.setAttribute("aria-expanded", String(nav.classList.toggle("open")));
-  });
+  // on a narrow screen the menus are one sheet: all of them open together
+  function sheet(open) {
+    nav.classList.toggle("open", open);
+    burger.setAttribute("aria-expanded", String(open));
+    for (const m of $$(".menu", nav)) {
+      m.open = open;
+      $("summary", m).tabIndex = open ? -1 : 0;   // on the sheet they are only headings
+    }
+  }
+  // a tablet turned on its side leaves the sheet behind
+  matchMedia("(max-width: 1080px)").addEventListener("change", () => sheet(false));
+  burger.addEventListener("click", () => sheet(!nav.classList.contains("open")));
   // the header's menus: one open at a time, closed by a click elsewhere or Escape
   const menus = $$(".top details");
+  const inSheet = (m) => nav.classList.contains("open") && m.classList.contains("menu");
+  // one menu at a time is this script's job from here: the sheet needs them all open together
+  for (const m of menus) m.removeAttribute("name");
   document.addEventListener("click", (e) => {
-    for (const m of menus) if (!m.contains(e.target)) m.open = false;
+    if (nav.classList.contains("open") && !e.target.closest(".top")) sheet(false);
+    for (const m of menus) if (!inSheet(m) && !m.contains(e.target)) m.open = false;
   });
   // a link to a part of this very page loads nothing, so the menus have to close themselves
   nav.addEventListener("click", (e) => {
     if (!e.target.closest("a")) return;
-    for (const m of menus) m.open = false;
-    nav.classList.remove("open");
-    burger.setAttribute("aria-expanded", "false");
+    sheet(false);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    if (nav.classList.contains("open")) {
+      sheet(false);
+      burger.focus();
+      return;
+    }
     for (const m of menus) {
       if (!m.open) continue;
       m.open = false;
@@ -108,31 +124,11 @@
     });
   }
 
-  // ---- help: search the questions and errors
-  const q = $("#q");
-  if (q) {
-    const entries = $$(".group details");
-    q.addEventListener("input", () => {
-      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-      let shown = 0;
-      for (const d of entries) {
-        const text = d.textContent.toLowerCase();
-        d.hidden = !words.every((w) => text.includes(w));
-        if (!d.hidden) shown++;
-        d.open = words.length > 0 && !d.hidden && q.value.length > 3 && d.hidden === false && shown <= 3;
-      }
-      for (const g of $$(".group")) g.hidden = !g.querySelector("details:not([hidden])");
-      for (const s of $$("section.split")) {
-        if (s.querySelector(".group")) s.hidden = !s.querySelector("details:not([hidden])");
-      }
-      $("#q-none").hidden = shown > 0;
-    });
-  }
-
-  // a link to one entry or one version opens it
+  // a link to one entry or one version opens it (the newest release is a card with its notes inside)
   function openTarget() {
     const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+    const notes = el && (el.matches(".release") ? el.querySelector(":scope > details") : el);
+    if (notes && notes.tagName === "DETAILS") { notes.open = true; el.scrollIntoView(); }
   }
   addEventListener("hashchange", openTarget);
   openTarget();

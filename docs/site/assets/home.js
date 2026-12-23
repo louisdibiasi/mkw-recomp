@@ -41,43 +41,17 @@
     }
   }
 
-  // ---- the launcher's screens: they advance by themselves until the reader chooses one
-  const launcher = $(".launcher"), tabs = $$('.tabs [role="tab"]');
+  // ---- the launcher's screens
+  const tabs = $$('.tabs [role="tab"]');
   const screen = (tab) => document.getElementById(tab.getAttribute("aria-controls"));
-  function show(tab, chosen) {
+  function show(tab) {
     select(tabs, tab);
     for (const t of tabs) screen(t).classList.toggle("on", t === tab);
     $("#about").textContent = screen(tab).dataset.about;
-    if (chosen) {
-      launcher.classList.remove("auto");
-      $("#hold").hidden = true;
-    }
   }
-  if (launcher && tabs.length) {
-    show(tabs[0], false);
+  if (tabs.length) {
+    show(tabs[0]);
     tablist(tabs, show);
-    const hold = $("#hold");
-    if (still) hold.hidden = true;
-    hold.addEventListener("click", (e) => {
-      const held = launcher.classList.toggle("held");
-      hold.setAttribute("aria-pressed", String(held));
-      hold.textContent = held ? hold.dataset.play : hold.dataset.pause;
-      // the slides wait while something here has the focus: a mouse click lets go of it, a key press keeps it
-      if (e.detail > 0) hold.blur();
-    });
-    launcher.addEventListener("animationend", (e) => {
-      if (e.animationName !== "fill") return;
-      const at = tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
-      show(tabs[(at + 1) % tabs.length], false);
-    });
-    // start counting only once the screens are in view
-    if (!still && "IntersectionObserver" in window) {
-      new IntersectionObserver((entries, watcher) => {
-        if (!entries[0].isIntersecting) return;
-        if (!hold.hidden) launcher.classList.add("auto");
-        watcher.disconnect();
-      }, { threshold: 0.5 }).observe($(".screens"));
-    }
     const zoom = $("#zoom");
     if (zoom && zoom.showModal) {
       for (const link of $$("[data-zoom]")) {
@@ -93,6 +67,41 @@
       $("button", zoom).addEventListener("click", () => zoom.close());
       zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); });
     }
+  }
+
+  // ---- frame generation: how many frames are shown for each of the game's own
+  let tweening = 0, landing = 0;
+  function tween(el, to) {
+    cancelAnimationFrame(tweening);
+    clearTimeout(landing);
+    const from = Number(el.textContent) || 60, start = performance.now();
+    const land = () => { el.textContent = to.toLocaleString(locale); };
+    if (still) return land();
+    landing = setTimeout(land, 600);   // a page in the background gets no frames
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / 400);
+      el.textContent = Math.round(from + (to - from) * (1 - (1 - t) ** 3)).toLocaleString(locale);
+      if (t < 1) tweening = requestAnimationFrame(tick);
+    };
+    tweening = requestAnimationFrame(tick);
+  }
+  const strip = $(".fg-strip"), picks = $$("[data-times]");
+  function frames(times) {
+    for (const b of picks) b.setAttribute("aria-pressed", String(Number(b.dataset.times) === times));
+    tween($(".fg-number output"), 60 * times);
+    // a few of the game's frames, each followed by the ones made after it: more pieces, same stretch of time
+    const real = matchMedia("(max-width: 800px)").matches ? 3 : 6;
+    strip.style.gridTemplateColumns = `repeat(${real * times}, minmax(0, 1fr))`;
+    strip.replaceChildren(...Array.from({ length: real * times }, (_, i) => {
+      const cell = document.createElement("i");
+      cell.className = i % times ? "made" : "";
+      cell.style.animationDelay = `${i * 12}ms`;
+      return cell;
+    }));
+  }
+  if (strip && picks.length) {
+    for (const b of picks) b.addEventListener("click", () => frames(Number(b.dataset.times)));
+    frames(2);
   }
 
   // ---- speed: the maker's cards, and the figures of the one chosen

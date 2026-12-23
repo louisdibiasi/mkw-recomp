@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "docs/site/gen"))
 
 import mods  # noqa: E402
 
-TEXT = {"mods.by": "by {author}", "mods.count": "Shown: {n}", "mods.added": "Added {d}"}
+TEXT = {"mods.by": "by {author}", "mods.found": "Shown: {n}", "mods.featured": "Shown: {total}", "mods.added": "Added {d}"}
 ROW = {"name": "Kart", "author": "Ann", "category": "Skins", "likes": 3, "views": 10,
        "url": "https://gamebanana.com/mods/1", "date": "2026-10-01"}  # fmt: skip
 
@@ -115,3 +115,39 @@ def test_the_list_is_rendered_escaped_and_without_pictures():
     assert 'type="search"' in html and 'value="likes"' in html and 'value="views"' in html and 'value="new"' in html
     assert '<time datetime="2026-10-01">2026-10-01</time>' in html
     assert 'href="https://gamebanana.com/mods/2" rel="noopener noreferrer"' in html
+
+
+def liked(number: int, likes: int) -> dict:
+    return ROW | {"name": f"Mod {number}", "likes": likes, "url": f"https://gamebanana.com/mods/{number}"}
+
+
+def test_the_most_liked_come_first_and_remember_which_is_newest():
+    html = mods.section({"updated": "2026-01-02", "mods": [liked(1, 2), liked(2, 9), liked(3, 2)]}, t)
+    assert re.findall(r">(Mod \d)</a>", html) == ["Mod 2", "Mod 1", "Mod 3"]
+    assert re.findall(r'data-order="(\d)"', html) == ["1", "0", "2"]
+    assert re.findall(r'<option value="(likes|new|views)">', html) == ["likes", "new", "views"]
+
+
+def test_the_list_says_how_many_to_show_first_and_hides_nothing_without_a_script():
+    html = mods.section({"updated": "2026-01-02", "mods": [liked(i, i) for i in range(20)]}, t)
+    assert f'data-featured="{mods.FEATURED}"' in html and f'data-step="{mods.STEP}"' in html
+    assert (mods.FEATURED, mods.STEP) == (6, 12)
+    assert html.count('<li class="mod"') == 20 and '<li class="mod" hidden' not in html
+    assert re.search(r"<button[^>]*data-more[^>]*\shidden", html)
+
+
+class Site:
+    data = {"mods": {"updated": "2026-01-02", "mods": [ROW]}}
+    t = staticmethod(t)
+
+    def head(self, title: str, lead: str) -> str:
+        return "<div class=pagehead></div>"
+
+
+def test_the_page_puts_the_search_first_then_three_steps_and_four_kinds():
+    html = mods.body(Site())
+    assert html.index('type="search"') < html.index("mods.get.title") < html.index("mods.kinds.title")
+    steps = re.search(r'<ol class="mods-steps">(.*?)</ol>', html, re.S)[1]
+    assert steps.count("<li") == 3
+    assert html.count('<li class="kind') == 4
+    assert html.count('class="warn"') == 1 and html.count('class="note-i"') == 1

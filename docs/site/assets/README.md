@@ -16,3 +16,5 @@ Copied as they are into the site. No framework and no external requests apart fr
 | `issues.js` | The open issues, fetched by the reader's browser |
 | `*.woff2` | Archivo, one variable font for headings and text, cut to Latin and Vietnamese |
 | `LICENSE-Archivo.txt` | The font's licence (SIL Open Font License 1.1) |
+| `inner.css` | Their styles |
+| `inner.js` | Help topics and search, older releases |

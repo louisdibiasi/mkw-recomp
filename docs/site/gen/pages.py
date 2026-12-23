@@ -7,12 +7,13 @@ import re
 from html import escape, unescape
 
 import home as landing
+import inner
 import mods
 import seo
 import wiki
 from chrome import DISCORD, footer, header
 from icons import icon
-from sources import REPO, WIKI
+from sources import REPO
 
 FILES = {"home": "index.html", "how": "how-it-works.html", "log": "changelog.html", "changelog": "changelog.html"}
 SHOTS_VERSION = "0.1.27"   # the release the screenshots in shots/ were taken from
@@ -155,6 +156,7 @@ class Site:
             landing.launcher(self, SHOTS, SHOTS_VERSION),
             landing.perks(self),
             landing.speed(self),
+            landing.frames(self),
             landing.needs(self),
             landing.questions(self),
             landing.community(self, DISCORD),
@@ -243,95 +245,16 @@ sha256sum mkw-recomp-*.AppImage</code></pre></div>
         return self.page("performance", body, self.t("perf.title"), ("perf.js",))
 
     def help(self) -> str:
-        def block(title: str, groups: list[dict]) -> str:
-            out = []
-            for g in groups:
-                if not g["entries"]:
-                    continue
-                items = "".join(
-                    f'<details id="{e["id"]}"><summary>{e["title"]}</summary><div class="prose">{e["html"]}</div></details>'
-                    for e in g["entries"]
-                )
-                out.append(f'<div class="group"><h3>{escape(g["title"])}</h3>{items}</div>')
-            if not out:
-                return ""
-            return f'<section class="band split" lang="en" dir="ltr"><div class="intro"><h2>{title}</h2></div><div>{"".join(out)}</div></section>'
-
-        faq = block(self.t("help.faq"), self.data["faq"])
-        trouble = block(self.t("help.trouble"), self.data["trouble"])
-        search = (f'<div class="band search"><label for="q">{self.t("help.search")}</label>'
-                  f'<input type="search" id="q" autocomplete="off"><p id="q-none" hidden aria-live="polite">{self.t("help.none")}</p></div>')
-        content = (search + self.english_note("help.english") + faq + trouble) if faq or trouble else ""
-        body = f"""{self.head(self.t("help.title"), self.t("help.lead"))}
-{content}
-<section class="band"><p><a href="{WIKI}">{self.t("help.wiki")}</a>, <a href="{WIKI}/Installation">{self.t("steps.guide")}</a>, <a href="{DISCORD}">Discord</a></p></section>
-"""
-        return self.page("help", body, self.t("help.title"))
+        return self.page("help", inner.help_body(self), self.t("help.title"), ("inner.js",), ("inner.css",))
 
     def issues(self) -> str:
-        attrs = " ".join(
-            f'data-{k}="{self.t("issues." + k)}"' for k in ("loading", "failed", "empty", "comments", "opened")
-        )
-        body = f"""{self.head(self.t("issues.title"), self.t("issues.lead"))}
-<section class="band split">
-  <div class="intro"><h2>{self.t("issues.known")}</h2></div>
-  <div>{self.known_problems()}</div>
-</section>
-<section class="band split">
-  <div class="intro"><h2>{self.t("issues.open")}</h2>
-    <p><a href="{REPO}/issues">{self.t("issues.all")}</a></p></div>
-  <div>
-    <label class="wide">{self.t("issues.search")}<input type="search" id="issue-q" autocomplete="off"></label>
-    <noscript><p>{self.t("issues.failed")}</p></noscript>
-    <p id="issue-state" role="status" {attrs}>{self.t("issues.loading")}</p>
-    <ul id="issue-list" class="issues" dir="ltr"></ul>
-  </div>
-</section>
-<section class="band split">
-  <div class="intro"><h2>{self.t("issues.report.title")}</h2></div>
-  <div><p>{self.t("issues.report.body")}</p>
-    <p class="actions"><a class="btn small" href="{REPO}/issues/new/choose">{self.t("issues.report.bug")}</a>
-    <a class="quiet" href="{REPO}/discussions/categories/q-a">{self.t("issues.report.ask")}</a></p></div>
-</section>
-"""
-        return self.page("issues", body, self.t("issues.title"), ("issues.js",))
+        return self.page("issues", inner.issues_body(self), self.t("issues.title"), ("issues.js",), ("inner.css",))
 
     def mods(self) -> str:
-        kinds = "".join(
-            f'<div><dt>{self.t(f"mods.kinds.{k}")}</dt><dd>{self.t(f"mods.kinds.{k}.v")}</dd></div>'
-            for k in ("files", "code", "plugin", "theme")
-        )
-        body = f"""{self.head(self.t("mods.title"), self.t("mods.lead"))}
-<section class="band split">
-  <div class="intro"><h2>{self.t("mods.get.title")}</h2></div>
-  <div><p>{self.t("mods.get.body")}</p><aside class="warn"><p>{self.t("mods.warn")}</p></aside>
-    <p><a href="https://gamebanana.com/games/22152">{self.t("mods.browse")}</a></p></div>
-</section>
-<section class="band split">
-  <div class="intro"><h2>{self.t("mods.kinds.title")}</h2></div>
-  <div><dl class="spec">{kinds}</dl>
-    <p><a href="{WIKI}/Writing-a-plugin">{self.t("mods.write")}</a>, <a href="{REPO}/tree/main/docs/themes">{self.t("mods.theme_guide")}</a></p></div>
-</section>
-{mods.section(self.data["mods"], self.t)}
-"""
-        return self.page("mods", body, self.t("mods.title"), ("mods.js",), ("extra.css",))
+        return self.page("mods", mods.body(self), self.t("mods.title"), ("mods.js",), ("extra.css",))
 
     def changelog(self) -> str:
-        entries = self.data["changelog"]
-        jump = "".join(f'<a href="#v{e["version"].replace(".", "-")}">{escape(e["version"])}</a>' for e in entries)
-        items = "".join(
-            f'<details id="v{e["version"].replace(".", "-")}"{" open" if i == 0 else ""}><summary>{escape(e["version"])}</summary>'
-            f'<div class="prose">{e["html"]}</div></details>'
-            for i, e in enumerate(entries)
-        )
-        body = f"""{self.head(self.t("log.title"), self.t("log.lead"))}
-{self.english_note("log.english")}
-<section class="band split">
-  <nav class="intro jump" aria-label="{self.t("log.jump")}" dir="ltr">{jump}</nav>
-  <div class="log" lang="en" dir="ltr">{items}</div>
-</section>
-"""
-        return self.page("changelog", body, self.t("log.title"))
+        return self.page("changelog", inner.changelog_body(self), self.t("log.title"), ("inner.js",), ("inner.css",))
 
     def roadmap(self) -> str:
         road = self.data["roadmap"]
@@ -346,41 +269,10 @@ sha256sum mkw-recomp-*.AppImage</code></pre></div>
         return self.page("roadmap", body, self.t("road.title"))
 
     def how(self) -> str:
-        flow = "".join(
-            f'<li><p class="from">{self.t(f"how.{k}")}</p><span class="pipe" aria-hidden="true"></span><p class="to">{self.t(f"how.{k}.out")}</p></li>'
-            for k in ("code", "gfx", "shader", "sdk", "assets")
-        )
-        body = f"""{self.head(self.t("how.title"), self.t("how.lead"))}
-<section class="band">
-  <div class="flowhead"><h2>{self.t("how.in")}</h2><h2>{self.t("how.out")}</h2></div>
-  <ul class="flow">{flow}</ul>
-</section>
-<section class="band thirds">
-  <div><h2>{self.t("how.emu.title")}</h2><p>{self.t("how.emu.body")}</p></div>
-  <div><h2>{self.t("how.ai.title")}</h2><p>{self.t("how.ai.body")}</p>
-    <p><a href="{REPO}/blob/main/ARCHITECTURE.md">{self.t("how.deeper")}</a></p></div>
-</section>
-"""
-        return self.page("how", body, self.t("how.title"))
+        return self.page("how", inner.how_body(self), self.t("how.title"), styles=("inner.css",))
 
     def contribute(self) -> str:
-        rules = "".join(f"<li>{self.t(f'con.rules.{i}')}</li>" for i in range(1, 5))
-        body = f"""{self.head(self.t("con.title"), self.t("con.lead"))}
-<section class="band thirds">
-  <div><h2>{self.t("con.code.title")}</h2><p>{self.t("con.code.body")}</p>
-    <p><a href="{REPO}/contribute">{self.t("con.first")}</a></p>
-    <p><a href="{REPO}/blob/main/tools/build/README.md">{self.t("con.build")}</a></p></div>
-  <div><h2>{self.t("con.translate.title")}</h2><p>{self.t("con.translate.body")}</p>
-    <p><a href="{REPO}/tree/main/i18n">i18n</a></p></div>
-  <div><h2>{self.t("con.perf.title")}</h2><p>{self.t("con.perf.body")}</p>
-    <p><a href="{REPO}/issues/new?template=performance.yml">{self.t("perf.add")}</a></p></div>
-</section>
-<section class="band split">
-  <div class="intro"><h2>{self.t("con.rules.title")}</h2><p><a href="{REPO}/blob/main/CONTRIBUTING.md">{self.t("con.guide")}</a></p></div>
-  <ul class="ticks">{rules}</ul>
-</section>
-"""
-        return self.page("contribute", body, self.t("con.title"))
+        return self.page("contribute", inner.contribute_body(self), self.t("con.title"), styles=("inner.css",))
 
     def wiki_page(self, page: dict, all_pages: list[dict]) -> str:
         title = self.t("wiki.title") if page["slug"] == "home" else escape(page["title"])
