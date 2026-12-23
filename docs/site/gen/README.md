@@ -4,6 +4,7 @@
 |---|---|
 | `generate.py` | Builds every page in every language into `build/site/` (`--wiki`, `--out`, `--offline`, `--url`) |
 | `pages.py` | The HTML of each page |
+| `download.py` | The download page: a button for each system, checksums, how to run it, requirements |
 | `home.py` | The sections of the home page |
 | `chrome.py` | The header with its drop-down menus and the footer, shared by every page |
 | `wiki.py` | The wiki as pages, without anything on game files |

@@ -5,8 +5,8 @@
   const target = () => location.hash && document.getElementById(location.hash.slice(1));
   const reveals = [];
 
-  // ---- help: a chip picks a topic, the search looks through all of them
-  const q = $("#q"), topics = $$(".topic"), chips = $$(".topic-chip");
+  // ---- help: a link (a select on a phone) picks a topic, the search looks through all of them
+  const q = $("#q"), topics = $$(".topic"), links = $$(".topic-link"), picker = $("#topic-select");
   if (q && topics.length) {
     let current = topics[0];
     const count = $("#q-count"), none = $("#q-none");
@@ -23,32 +23,37 @@
         }
         topic.hidden = words.length ? !$("details:not([hidden])", topic) : topic !== current;
       }
-      for (const chip of chips) {
-        if (!words.length && chip.hash === `#${current.id}`) chip.setAttribute("aria-current", "true");
-        else chip.removeAttribute("aria-current");
+      for (const link of links) {
+        if (!words.length && link.hash === `#${current.id}`) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
       }
+      picker.value = current.id;
       count.textContent = words.length && shown ? count.dataset.template.replace("{n}", shown) : "";
       none.hidden = !words.length || shown > 0;
     };
 
-    const select = (topic) => {
+    const choose = (topic) => {
       current = topic;
       q.value = "";
       draw();
+    };
+    const pick = (id) => {
+      history.replaceState(null, "", `#${id}`);
+      choose(document.getElementById(id));
     };
 
     q.addEventListener("input", () => {
       if (!q.value) for (const d of $$(".topic details")) d.open = false;
       draw();
     });
-    for (const chip of chips) {
-      chip.addEventListener("click", (e) => {
+    for (const link of links) {
+      link.addEventListener("click", (e) => {
         e.preventDefault();
-        history.replaceState(null, "", chip.hash);
-        select(document.getElementById(chip.hash.slice(1)));
+        pick(link.hash.slice(1));
       });
     }
-    reveals.push((el) => { const topic = el.closest(".topic"); if (topic) select(topic); });
+    picker.addEventListener("change", () => pick(picker.value));
+    reveals.push((el) => { const topic = el.closest(".topic"); if (topic) choose(topic); });
     draw();
   }
 

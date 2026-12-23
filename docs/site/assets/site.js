@@ -51,8 +51,6 @@
   const os = /Android|iPhone|iPad|Mac OS/.test(ua) ? "" : /Windows/.test(ua) ? "windows" : /Linux|X11/.test(ua) ? (arm ? "arm" : "linux") : "";
   const SUFFIX = { windows: "windows-x64.zip", linux: "x86_64.AppImage", arm: "aarch64.AppImage" };
   const packages = json("packages");
-  const mine = $(`.packages li[data-suffix="${SUFFIX[os]}"]`);
-  if (mine) mine.classList.add("yours");
 
   // the home page has a button for each system: the reader's own comes forward
   function offer(files) {
@@ -99,13 +97,14 @@
     if (!files[SUFFIX.windows] || !files[SUFFIX.linux]) return;   // still uploading
     $$("[data-version]").forEach((el) => { el.textContent = version; });
     $$("[data-released]").forEach((el) => { el.textContent = el.dateTime = release.published_at.slice(0, 10); });
-    for (const row of $$(".packages li")) {
+    // the download page: each package has a row with its link and size, and one with its file name and checksum
+    for (const row of $$("[data-suffix]")) {
       const file = files[row.dataset.suffix];
       if (!file) { row.hidden = true; continue; }
-      $(".file", row).textContent = file.name;
-      $(".size", row).textContent = `${Math.round(file.size / 1048576)} MB`;
-      $("a.btn", row).href = file.url;
-      const sha = $(".sha", row);
+      const name = $(".file", row), size = $(".size", row), link = $("a.get", row), sha = $(".sha", row);
+      if (name) name.textContent = file.name;
+      if (size) size.textContent = `${Math.round(file.size / 1048576)} MB`;
+      if (link) link.href = file.url;
       if (sha) {
         sha.hidden = !file.digest;
         $("code", sha).textContent = $("button", sha).dataset.copy = file.digest;

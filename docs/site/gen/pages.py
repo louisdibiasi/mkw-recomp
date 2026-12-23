@@ -6,28 +6,18 @@ import json
 import re
 from html import escape, unescape
 
+import download
 import home as landing
 import inner
 import mods
 import seo
 import wiki
 from chrome import DISCORD, footer, header
-from icons import icon
 from sources import REPO
 
 FILES = {"home": "index.html", "how": "how-it-works.html", "log": "changelog.html", "changelog": "changelog.html"}
 SHOTS_VERSION = "0.1.27"   # the release the screenshots in shots/ were taken from
 SHOTS = ["main", "screen", "graphics", "controls", "sound"]
-# (asset name suffix, string key); the longer suffixes first, so that "-noavx2" does not match the normal package
-PACKAGES = [
-    ("windows-x64.zip", "dl.win"),
-    ("windows-x64-noavx2.zip", "dl.win_noavx2"),
-    ("x86_64.AppImage", "dl.linux"),
-    ("x86_64-noavx2.AppImage", "dl.linux_noavx2"),
-    ("aarch64.AppImage", "dl.arm"),
-]
-
-
 def href(page: str) -> str:
     return FILES.get(page, page + ".html")
 
@@ -144,7 +134,7 @@ class Site:
 
     def home(self) -> str:
         packages = {}
-        for suffix, _ in PACKAGES:
+        for suffix in download.PACKAGES:
             a = self.asset(suffix)
             if a:
                 packages[suffix] = {"url": a["browser_download_url"], "size": a["size"]}
@@ -164,43 +154,7 @@ class Site:
         return self.page("home", body, scripts=("home.js",), styles=("home.css",))
 
     def download(self) -> str:
-        rows = []
-        for suffix, key in PACKAGES:
-            a = self.asset(suffix)
-            if not a:
-                continue
-            digest = (a.get("digest") or "").removeprefix("sha256:")
-            sha = (f'<div class="sha"><code>{digest}</code><button type="button" data-copy="{digest}" '
-                   f'data-done="{self.t("dl.copied")}">{self.t("dl.copy")}</button></div>') if digest else ""
-            rows.append(f"""<li data-suffix="{suffix}">
-  <div class="what"><h2>{icon("windows" if suffix.endswith(".zip") else "linux")} {self.t(key)}</h2><p class="file">{escape(a["name"])}</p>{sha}</div>
-  <p class="size">{round(a["size"] / 1048576)} MB</p>
-  <a class="btn small" href="{escape(a["browser_download_url"])}">{self.t("dl.get")}</a>
-</li>""")
-        req = "".join(
-            f'<div><dt>{self.t(f"dl.req.{k}")}</dt><dd>{self.t(f"dl.req.{k}.v")}</dd></div>'
-            for k in ("os", "cpu", "gpu", "ram", "disk", "game")
-        )
-        body = f"""{self.head(self.t("dl.title"), self.released_line("dl.lead"))}
-<section class="band"><ul class="packages">{"".join(rows)}</ul>
-  <p><a href="{REPO}/releases">{self.t("dl.older")}</a></p></section>
-<section class="band split">
-  <div class="intro"><h2>{self.t("dl.req.title")}</h2></div>
-  <dl class="spec">{req}</dl>
-</section>
-<section class="band thirds">
-  <div><h2>{self.t("dl.run.title")}</h2><p>{self.t("dl.run.win")}</p><p>{self.t("dl.run.linux")}</p>
-    <pre dir="ltr"><code>chmod +x mkw-recomp-*.AppImage
-./mkw-recomp-*.AppImage</code></pre></div>
-  <div><h2>{self.t("dl.avx.title")}</h2><p>{self.t("dl.avx.body")}</p></div>
-  <div><h2>{self.t("dl.verify.title")}</h2><p>{self.t("dl.verify.body")}</p>
-    <pre dir="ltr"><code># Windows (PowerShell)
-Get-FileHash .\\mkw-recomp-*.zip
-# Linux
-sha256sum mkw-recomp-*.AppImage</code></pre></div>
-</section>
-"""
-        return self.page("download", body, self.t("dl.title"))
+        return self.page("download", download.body(self), self.t("dl.title"), styles=("inner.css",))
 
     def performance(self) -> str:
         runs = self.data["runs"]
@@ -251,7 +205,7 @@ sha256sum mkw-recomp-*.AppImage</code></pre></div>
         return self.page("issues", inner.issues_body(self), self.t("issues.title"), ("issues.js",), ("inner.css",))
 
     def mods(self) -> str:
-        return self.page("mods", mods.body(self), self.t("mods.title"), ("mods.js",), ("extra.css",))
+        return self.page("mods", mods.body(self), self.t("mods.title"), ("mods.js",), ("inner.css", "extra.css"))
 
     def changelog(self) -> str:
         return self.page("changelog", inner.changelog_body(self), self.t("log.title"), ("inner.js",), ("inner.css",))
@@ -279,7 +233,7 @@ sha256sum mkw-recomp-*.AppImage</code></pre></div>
         start = " ".join(page["text"].split())
         start = start if len(start) <= 155 else start[:155].rsplit(" ", 1)[0]
         description = escape(start) or self.t("wiki.lead")
-        return self.page("wiki", wiki.body(page, all_pages, self.t), title, ("wiki.js",), ("extra.css",),
+        return self.page("wiki", wiki.body(page, all_pages, self.t), title, ("wiki.js",), ("inner.css", "extra.css"),
                          wiki.filename(page["slug"]), description)
 
     def not_found(self) -> str:

@@ -1,4 +1,4 @@
-// Search, sort and category for the mod list. Every card is already in the page: this only hides and reorders them.
+// Search, sort and category for the mod list. Every row is already in the page: this only hides and reorders them.
 // Until something is asked for, only the most liked show; matches then come a step at a time.
 // The choice is kept in the address (?q=, ?sort=, ?category=), so that it can be shared and survives "back".
 (() => {
@@ -10,7 +10,7 @@
   const count = root.querySelector("[data-count]");
   const none = root.querySelector("[data-none]");
   const more = root.querySelector("[data-more]");
-  const list = root.querySelector(".mod-grid");
+  const list = root.querySelector(".mod-rows");
   if (!search || !sort || !category || !count || !none || !more || !list) return;
 
   const cards = [...list.children];

@@ -2,11 +2,15 @@
 
 Why: the guides are written and kept in the GitHub wiki; the site shows them where a search finds them, without
 anything on getting or preparing game files (sources.GAME_FILES: such a section is left out, the wiki keeps it).
+The layout is a documentation wiki's: grouped pages and a search on the left, the article with breadcrumbs, previous
+and next, and its headings on the right.
+
 Run through generate.py; pages() reads a wiki clone, body() lays one page out.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 from html import escape, unescape
@@ -25,8 +29,16 @@ ALLOWED = [
     ("Troubleshooting", "Troubleshooting"), ("FAQ", "FAQ"), ("Reporting-a-bug", "Reporting a bug"),
 ]  # fmt: skip
 STEMS = {sources.slug(stem): stem for stem, _ in ALLOWED}
-RESERVED_IDS = {"main", "nav", "wiki-q"}   # already on the page around the article
-CARD_HEADINGS = 3
+# the sidebar's groups, each a run of ALLOWED; the string wiki.group.<key> names it and wiki.about.<slug> a page
+GROUPS = {
+    "start": ("installation", "settings-and-mkw-ini", "controls"),
+    "play": ("racing-wheels", "lan-play", "steam-deck"),
+    "mod": ("mods", "writing-a-plugin"),
+    "help": ("troubleshooting", "faq", "reporting-a-bug"),
+}
+GROUP_OF = {page_slug: group for group, members in GROUPS.items() for page_slug in members}
+RESERVED_IDS = {"main", "nav", "wiki-q", "wiki-side", "wiki-results", "wiki-index"}   # already around the article
+SECTION = re.compile(r'<h[2-6] id="([^"]*)">(.*?)</h[2-6]>', re.S)
 HEADING = re.compile(r"<h([1-6])>(.*?)</h\1>", re.S)
 LINK = re.compile(rf'href="{re.escape(sources.WIKI)}/([^"#?/]+)(#[^"]*)?"')
 
@@ -158,82 +170,130 @@ def pages(wiki_dir: Path | None) -> list[dict]:
     return out
 
 
-def _words(page: dict) -> str:
-    """Each word of a page once: what the filter box searches, small enough to sit in every page's sidebar."""
-    text = " ".join([page["title"], *(title for _, title in page["headings"]), page["text"]])
-    return escape(" ".join(sorted(set(re.findall(r"\w+(?:[.\-]\w+)*", text.lower())))))
+def _sections(page: dict) -> list[list[str]]:
+    """[slug, anchor, heading, text] of the part before the first heading and of every heading's part."""
+    parts = SECTION.split(page["html"])
+    found = [("", "", parts[0]), *zip(parts[1::3], parts[2::3], parts[3::3])]
+    rows = [[page["slug"], anchor, _plain(title), " ".join(_plain(chunk).split())] for anchor, title, chunk in found]
+    return [row for row in rows if row[2] or row[3]]
 
 
-def _contents(page: dict) -> str:
+def _index(published: list[dict], t: Callable[..., str]) -> str:
+    """What assets/wiki.js searches: the text of every page, in the page itself so that it needs no request."""
+    data = {
+        "pages": {
+            p["slug"]: [p["title"], unescape(t(f"wiki.group.{GROUP_OF[p['slug']]}")), filename(p["slug"])]
+            for p in published
+        },
+        "sections": [row for p in published for row in _sections(p)],
+    }
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return f'<script type="application/json" id="wiki-index">{text}</script>'
+
+
+def _grouped(published: list[dict]) -> list[tuple[str, list[dict]]]:
+    groups = [(group, [p for p in published if GROUP_OF[p["slug"]] == group]) for group in GROUPS]
+    return [(group, members) for group, members in groups if members]
+
+
+def _current(page: dict, target: str) -> str:
+    return ' aria-current="page"' if page["slug"] == target else ""
+
+
+def _sidebar(page: dict, published: list[dict], t: Callable[..., str]) -> str:
+    """The search box, then the pages under their groups."""
+    groups = "".join(
+        f'<p class="wiki-group">{t(f"wiki.group.{group}")}</p><ul lang="en" dir="ltr">'
+        + "".join(
+            f'<li><a href="{filename(p["slug"])}"{_current(page, p["slug"])}>{escape(p["title"])}</a></li>'
+            for p in members
+        )
+        + "</ul>"
+        for group, members in _grouped(published)
+    )
+    search = t("wiki.filter")
+    return f"""<aside class="wiki-side" id="wiki-side">
+    <input type="search" id="wiki-q" autocomplete="off" aria-label="{search}" placeholder="{search}">
+    <p class="wiki-none" role="status" hidden>{t("wiki.none")}</p>
+    <ol class="wiki-results" id="wiki-results" lang="en" dir="ltr" hidden></ol>
+    <nav class="wiki-nav" aria-label="{t("wiki.pages")}">
+      <a href="{filename("home")}"{_current(page, "home")}>{t("wiki.home")}</a>{groups}
+    </nav>
+  </aside>"""
+
+
+def _contents(page: dict, t: Callable[..., str]) -> str:
+    """The page's own headings, two levels of them; wiki.js marks the one being read."""
     levels = {ident: level for level, ident in re.findall(r'<h([2-6]) id="([^"]*)"', page["html"])}
-    return "".join(
+    items = "".join(
         f'<li class="level-{levels.get(ident, "2")}"><a href="#{escape(ident)}">{escape(title)}</a></li>'
-        for ident, title in page["headings"]
+        for ident, title in page["headings"] if levels.get(ident, "2") in ("2", "3")
     )
-
-
-def _card(page: dict) -> str:
-    target = filename(page["slug"])
-    topics = "".join(
-        f'<li><a href="{target}#{escape(ident)}">{escape(title)}</a></li>'
-        for ident, title in page["headings"][:CARD_HEADINGS]
-    )
+    if not items:
+        return ""
     return (
-        f'<li data-words="{_words(page)}"><h2><a href="{target}">{escape(page["title"])}</a></h2>'
-        f"<ul>{topics}</ul></li>"
+        f'<details class="wiki-toc" open><summary>{t("wiki.toc")}</summary>'
+        f'<nav aria-label="{t("wiki.toc")}"><ul lang="en" dir="ltr">{items}</ul></nav></details>'
     )
 
 
-def _sidebar(page: dict, all_pages: list[dict], t: Callable[..., str]) -> str:
-    """The page list and, under it, the headings of the page being read."""
-    listed = []
-    for other in all_pages:
-        current = ' aria-current="page"' if other["slug"] == page["slug"] else ""
-        listed.append(
-            f'<li data-words="{_words(other)}"><a href="{filename(other["slug"])}"{current}>'
-            f"{escape(other['title'])}</a></li>"
+def _pager(page: dict, published: list[dict], t: Callable[..., str]) -> str:
+    """The pages before and after this one, in the sidebar's order."""
+    order = [p for _, members in _grouped(published) for p in members]
+    at = next((i for i, p in enumerate(order) if p["slug"] == page["slug"]), None)
+    if at is None:
+        return ""
+    links = "".join(
+        f'<a class="{side}" href="{filename(order[i]["slug"])}"><span>{t(f"wiki.{side}")}</span>'
+        f'<b lang="en" dir="ltr">{escape(order[i]["title"])}</b></a>'
+        for side, i in (("prev", at - 1), ("next", at + 1)) if 0 <= i < len(order)
+    )
+    return f'<nav class="wiki-pager" aria-label="{t("wiki.pages")}">{links}</nav>'
+
+
+def _listing(published: list[dict], t: Callable[..., str]) -> str:
+    """The main page: every page under its group, with one line on what it holds."""
+    groups = "".join(
+        f'<h2>{t(f"wiki.group.{group}")}</h2><ul>'
+        + "".join(
+            f'<li><a href="{filename(p["slug"])}" lang="en" dir="ltr">{escape(p["title"])}</a>'
+            f'<span>{t("wiki.about." + p["slug"])}</span></li>'
+            for p in members
         )
-    contents = _contents(page)
-    if contents:
-        contents = (
-            f'<details class="wiki-menu" open><summary>{t("wiki.toc")}</summary>'
-            f'<nav aria-label="{t("wiki.toc")}"><ul class="wiki-toc" lang="en" dir="ltr">{contents}</ul></nav></details>'
-        )
-    return f"""<details class="wiki-menu" open><summary>{t("wiki.pages")}</summary>
-      <nav aria-label="{t("wiki.pages")}"><ul class="wiki-pages" lang="en" dir="ltr">{"".join(listed)}</ul></nav></details>
-    {contents}"""
+        + "</ul>"
+        for group, members in _grouped(published)
+    )
+    return f'<div class="wiki-index">{groups}</div>'
 
 
 def body(page: dict, all_pages: list[dict], t: Callable[..., str]) -> str:
-    """One page's content. The "home" page is the index: a filter over one card a page, with no sidebar."""
+    """One page of the wiki; the "home" page is the main page, under the title every page of the site has."""
     home = page["slug"] == "home"
-    heading = t("wiki.title") if home else escape(page["title"])
-    lead = t("wiki.lead") if home else f'<a href="{filename("home")}">{t("wiki.title")}</a>'
-    cards = ""
+    published = [p for p in all_pages if p["slug"] != "home"]
+    stem = STEMS[page["slug"]]
+    edit = f'<a class="wiki-edit" href="{sources.WIKI}/{stem}/_edit">{t("wiki.edit")}</a>'
+    partial = (f'<p class="note-i"><a href="{sources.WIKI}/{stem}">{t("wiki.partial")}</a></p>'
+               if page.get("partial") else "")
+    article = f'<article class="wiki-article prose" lang="en" dir="ltr">{page["html"]}</article>'
+    head = ""
     if home:
-        cards = f'<ul class="wiki-cards">{"".join(_card(p) for p in all_pages if p["slug"] != "home")}</ul>'
-    edit = f"{sources.WIKI}/{STEMS[page['slug']]}/_edit"
-    if page.get("partial"):
-        whole = f"{sources.WIKI}/{STEMS[page['slug']]}"
-        cards += f'<p class="note-i"><a href="{whole}">{t("wiki.partial")}</a></p>'
-    find = (
-        f'<label>{t("wiki.filter")}<input id="wiki-q" type="search" autocomplete="off"></label>'
-    )
-    none = f'<p class="hint wiki-none" role="status" hidden>{t("wiki.none")}</p>'
-    if home:
-        aside = f'<div class="controls wiki-filter glass">{find}</div>\n  {none}'
+        head = f'<div class="pagehead wiki-head"><h1>{t("wiki.title")}</h1><p class="lead">{t("wiki.lead")}</p></div>'
+        main = f'{_listing(published, t)}\n    {article}\n    {partial}<p class="wiki-foot">{edit}</p>'
     else:
-        aside = f"""<aside class="wiki-side glass">
-    <div class="controls wiki-filter">{find}</div>
-    {none}
-    {_sidebar(page, all_pages, t)}
-  </aside>"""
-    return f"""<div class="pagehead wiki-head"><h1>{heading}</h1><p class="lead">{lead}</p></div>
-<section class="band wiki{" wiki-index" if home else ""} glow" data-wiki>
-  {aside}
-  <article class="wiki-article prose" lang="en" dir="ltr">
-    {page["html"]}{cards}
-    <p class="wiki-edit"><a href="{edit}">{t("wiki.edit")}</a></p>
-  </article>
-</section>
+        group = GROUP_OF[page["slug"]]
+        main = f"""<header class="wiki-title">
+      <p class="crumbs"><a href="{filename("home")}">{t("wiki.title")}</a> <span>/</span> <span>{t(f"wiki.group.{group}")}</span></p>
+      <div><h1>{escape(page["title"])}</h1>{edit}</div>
+    </header>
+    {_contents(page, t)}
+    <div class="wiki-body">{article}{partial}{_pager(page, published, t)}</div>"""
+    return f"""{head}
+<div class="wiki-shell{" wiki-front" if home else ""}" data-wiki>
+  <button type="button" class="wiki-open" aria-expanded="false" aria-controls="wiki-side">{t("wiki.pages")}</button>
+  {_sidebar(page, published, t)}
+  <div class="wiki-main">
+    {main}
+  </div>
+</div>
+{_index(published, t)}
 """

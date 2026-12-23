@@ -127,24 +127,19 @@
     const d = row.dataset;
     $$(".row").forEach((r) => r.setAttribute("aria-pressed", String(r === row)));
     $("h3", detail).textContent = d.name;
-    count($("output", detail), Number(d.fps));
+    count($("output.fps", detail), Number(d.fps));
     const number = (v, digits) => Number(v).toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: 2 });
+    $("output.low", detail).textContent = d.low ? number(d.low, 0) : "–";
     const facts = {
-      low: d.low && number(d.low, 0),
       speed: d.speed && `${number(d.speed, 2)}x`,
-      problems: d.problems && `${number(d.problems, 0)}%`,
       version: d.runVersion,
       res: d.res && `${d.res}p`,
-      cpu: d.cpu,
     };
     for (const box of $$("[data-fact]", detail)) {
       const value = facts[box.dataset.fact];
       box.hidden = !value;
       $("dd", box).textContent = value || "";
     }
-    const sample = $(".sample", detail);
-    sample.hidden = !d.logs;
-    if (d.logs) sample.textContent = detail.dataset.sample.replace("{logs}", d.logs).replace("{reviews}", d.reviews);
   }
   function maker(tab) {
     select(makers, tab);

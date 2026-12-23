@@ -131,30 +131,25 @@ def _time(date: str) -> str:
 
 
 def _row(mod: dict, order: int, t: Callable[..., str]) -> str:
-    author = escape(mod["author"])
-    by = t("mods.by").replace("{author}", f"<bdi>{author}</bdi>")
-    stats = [
-        t("mods.likes", n=mod["likes"]),
-        t("mods.views", n=mod["views"]),
-        t("mods.added").replace("{d}", _time(mod["date"])),
-    ]
-    category = f'<span class="tag" dir="auto">{escape(mod["category"])}</span>' if mod["category"] else ""
+    author, category = escape(mod["author"]), escape(mod["category"])
     return (
-        f'<li class="mod" data-order="{order}" data-find="{escape(mod["name"])} {author} {escape(mod["category"])}" '
-        f'data-category="{escape(mod["category"])}" data-likes="{mod["likes"]}" data-views="{mod["views"]}">'
-        f'{category}<h3><a class="mod-name" href="{escape(mod["url"])}" rel="noopener noreferrer" dir="auto">'
-        f'{escape(mod["name"])}</a></h3>'
-        f'<p class="mod-by">{by}</p><p class="mod-stats">{"".join(f"<span>{s}</span>" for s in stats)}</p></li>'
+        f'<tr class="mod" data-order="{order}" data-find="{escape(mod["name"])} {author} {category}" '
+        f'data-category="{category}" data-likes="{mod["likes"]}" data-views="{mod["views"]}">'
+        f'<th scope="row"><a class="mod-name" href="{escape(mod["url"])}" rel="noopener noreferrer" dir="auto">'
+        f'{escape(mod["name"])}</a></th>'
+        f'<td class="mod-category"><bdi>{category}</bdi></td><td class="mod-author"><bdi>{author}</bdi></td>'
+        f'<td class="num" data-label="{t("mods.col.likes")}">{mod["likes"]}</td>'
+        f'<td class="num" data-label="{t("mods.col.views")}">{mod["views"]}</td></tr>'
     )
 
 
 def section(data: dict, t: Callable[..., str]) -> str:
-    """The searchable list: all cards are in the HTML, most liked first; mods.js chooses which of them show."""
+    """The searchable list: all rows are in the HTML, most liked first; mods.js chooses which of them show."""
     mods = data["mods"]
     browse = f'<a href="{BROWSE}">{t("mods.browse")}</a>'
     title = t("mods.list.title")
     if not mods:
-        return f'<section class="band modlist"><h2>{title}</h2><p>{t("mods.empty")}</p><p>{browse}</p></section>\n'
+        return f'<section class="band inner modlist"><h2>{title}</h2><p>{t("mods.empty")}</p><p>{browse}</p></section>\n'
     categories = "".join(
         f'<option value="{escape(c)}">{escape(c)}</option>' for c in sorted({m["category"] for m in mods} - {""})
     )
@@ -163,47 +158,53 @@ def section(data: dict, t: Callable[..., str]) -> str:
     featured = t("mods.featured", n=min(FEATURED, len(mods)), total=len(mods))
     # sorted() is stable, so equal likes stay newest first; data-order keeps the newest order for the "new" sort
     liked = sorted(enumerate(mods), key=lambda entry: -entry[1]["likes"])
-    cards = "".join(_row(mod, order, t) for order, mod in liked)
-    return f"""<section class="band modlist glow" data-mods data-featured="{FEATURED}" data-step="{STEP}">
+    rows = "".join(_row(mod, order, t) for order, mod in liked)
+    heads = "".join(
+        f'<th scope="col"{kind}>{t(key)}</th>'
+        for key, kind in (("mods.col.name", ""), ("mods.category", ""), ("mods.col.author", ""),
+                          ("mods.col.likes", ' class="num"'), ("mods.col.views", ' class="num"'))
+    )
+    search = t("mods.search")
+    return f"""<section class="band inner modlist" data-mods data-featured="{FEATURED}" data-step="{STEP}">
   <h2 class="sr-only">{title}</h2>
-  <div class="mods-bar glass">
-    <label class="mods-search">{t("mods.search")}<input type="search" data-q autocomplete="off"></label>
-    <label>{t("mods.sort")}<select data-sort>{sorts}</select></label>
-    <label>{t("mods.category")}<select data-category><option value="">{t("mods.category.all")}</option>{categories}</select></label>
+  <div class="mods-bar">
+    <input type="search" data-q autocomplete="off" aria-label="{search}" placeholder="{search}">
+    <select data-sort aria-label="{t("mods.sort")}">{sorts}</select>
+    <select data-category aria-label="{t("mods.category")}"><option value="">{t("mods.category.all")}</option>{categories}</select>
     <p class="hint" role="status" data-count data-featured-template="{t("mods.featured")}" data-template="{t("mods.found")}">{featured}</p>
   </div>
   <p data-none hidden>{t("mods.none")}</p>
-  <ul class="mod-grid">{cards}</ul>
+  <table class="mod-table"><thead><tr>{heads}</tr></thead><tbody class="mod-rows">{rows}</tbody></table>
   <p class="mods-more"><button type="button" class="btn ghost small" data-more hidden>{t("mods.more")}</button></p>
   <p class="hint mods-source"><span>{updated}</span> {browse}</p>
 </section>
 """
 
 
-def _tile(tag_class: str, key: str, t: Callable[..., str]) -> str:
-    return f'<li class="{tag_class}"><h3>{t(key)}</h3><p>{t(f"{key}.v")}</p></li>'
-
-
 def body(site) -> str:
     """The whole mods page: the list to search first, then how to get a mod and what one can change."""
     t = site.t
-    steps = "".join(_tile("glass", f"mods.step.{k}", t) for k in ("open", "pick", "play"))
-    kinds = "".join(_tile("kind", f"mods.kinds.{k}", t) for k in ("files", "code", "plugin", "theme"))
+    steps = "".join(f"<li>{t(f'mods.step.{k}')}</li>" for k in ("open", "pick", "play"))
+    guides = {
+        "plugin": f' <a href="{sources.WIKI}/Writing-a-plugin">{t("mods.write")}</a>',
+        "theme": f' <a href="{sources.REPO}/tree/main/docs/themes">{t("mods.theme_guide")}</a>',
+    }
+    kinds = "".join(
+        f'<div><dt>{t(f"mods.kinds.{k}")}</dt><dd>{t(f"mods.kinds.{k}.v")}{guides.get(k, "")}</dd></div>'
+        for k in ("files", "code", "plugin", "theme")
+    )
     return f"""{site.head(t("mods.title"), t("mods.lead"))}
-{section(site.data["mods"], t)}<section class="band mods-get glow">
-  <h2>{t("mods.get.title")}</h2>
-  <ol class="mods-steps">{steps}</ol>
-  <aside class="warn"><p>{t("mods.warn")}</p></aside>
-  <p class="note-i">{t("mods.note")}</p>
-</section>
-<section class="band mods-kinds">
-  <h2>{t("mods.kinds.title")}</h2>
-  <ul class="kinds">{kinds}</ul>
-  <p class="actions">
-    <a class="btn ghost small" href="{sources.WIKI}/Writing-a-plugin">{t("mods.write")}</a>
-    <a class="btn ghost small" href="{sources.REPO}/tree/main/docs/themes">{t("mods.theme_guide")}</a>
-  </p>
-</section>
+{section(site.data["mods"], t)}<div class="band inner mods-about">
+  <section>
+    <h2>{t("mods.get.title")}</h2>
+    <ol class="numbered mods-steps">{steps}</ol>
+    <p class="warn-line">{t("mods.warn")}</p>
+  </section>
+  <section>
+    <h2>{t("mods.kinds.title")}</h2>
+    <dl class="kinds">{kinds}</dl>
+  </section>
+</div>
 """
 
 

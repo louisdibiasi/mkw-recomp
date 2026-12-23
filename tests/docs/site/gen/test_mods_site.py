@@ -93,7 +93,7 @@ def test_a_failure_or_offline_reads_the_snapshot(monkeypatch, tmp_path):
 def test_no_snapshot_gives_an_empty_list(tmp_path):
     assert mods.load(tmp_path, offline=True) == {"updated": "", "mods": []}
     html = mods.section({"updated": "", "mods": []}, t)
-    assert "mods.empty" in html and "<li" not in html and "<input" not in html
+    assert "mods.empty" in html and "<tr" not in html and "<input" not in html
 
 
 def test_the_committed_snapshot_is_clean():
@@ -110,11 +110,18 @@ def test_the_list_is_rendered_escaped_and_without_pictures():
     assert "<img" not in html and "&lt;img src=x" in html
     assert "<bdi>&lt;b&gt;{d}&lt;/b&gt;</bdi>" in html
     assert '<option value="&quot;Q&quot;">&quot;Q&quot;</option>' in html
-    assert html.count('<li class="mod"') == 2 and "Shown: 2" in html
+    assert html.count('<tr class="mod"') == 2 and "Shown: 2" in html
     assert 'data-template="Shown: {n}"' in html
     assert 'type="search"' in html and 'value="likes"' in html and 'value="views"' in html and 'value="new"' in html
-    assert '<time datetime="2026-10-01">2026-10-01</time>' in html
+    assert re.findall(r"<th scope=\"col\"[^>]*>([^<]+)</th>", html) == [
+        "mods.col.name", "mods.category", "mods.col.author", "mods.col.likes", "mods.col.views"]
     assert 'href="https://gamebanana.com/mods/2" rel="noopener noreferrer"' in html
+
+
+def test_cells_keep_the_pages_direction_and_isolate_the_foreign_names():
+    html = mods.section({"updated": "2026-01-02", "mods": [ROW]}, t)
+    assert not re.search(r"<t[dh][^>]* dir=", html), "a cell of its own direction puts its padding on the wrong side"
+    assert html.count("<bdi>") == 2
 
 
 def liked(number: int, likes: int) -> dict:
@@ -132,7 +139,7 @@ def test_the_list_says_how_many_to_show_first_and_hides_nothing_without_a_script
     html = mods.section({"updated": "2026-01-02", "mods": [liked(i, i) for i in range(20)]}, t)
     assert f'data-featured="{mods.FEATURED}"' in html and f'data-step="{mods.STEP}"' in html
     assert (mods.FEATURED, mods.STEP) == (6, 12)
-    assert html.count('<li class="mod"') == 20 and '<li class="mod" hidden' not in html
+    assert html.count('<tr class="mod"') == 20 and '<tr class="mod" hidden' not in html
     assert re.search(r"<button[^>]*data-more[^>]*\shidden", html)
 
 
@@ -147,7 +154,9 @@ class Site:
 def test_the_page_puts_the_search_first_then_three_steps_and_four_kinds():
     html = mods.body(Site())
     assert html.index('type="search"') < html.index("mods.get.title") < html.index("mods.kinds.title")
-    steps = re.search(r'<ol class="mods-steps">(.*?)</ol>', html, re.S)[1]
+    steps = re.search(r'<ol class="numbered mods-steps">(.*?)</ol>', html, re.S)[1]
     assert steps.count("<li") == 3
-    assert html.count('<li class="kind') == 4
-    assert html.count('class="warn"') == 1 and html.count('class="note-i"') == 1
+    kinds = re.search(r'<dl class="kinds">(.*?)</dl>', html, re.S)[1]
+    assert kinds.count("<dt>") == kinds.count("<dd>") == 4
+    assert html.count('class="warn-line"') == 1
+    assert "glass" not in html and "glow" not in html

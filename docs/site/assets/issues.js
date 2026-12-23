@@ -4,8 +4,8 @@
   const list = $("issue-list"), state = $("issue-state"), tools = $("issue-tools"), fallback = $("issue-fallback");
   const q = $("issue-q"), labels = $("issue-labels"), more = $("issue-more");
   const API = "https://api.github.com/repos/adriadam10/mkw-recomp/issues?state=open&per_page=100&page=";
-  const PAGE = 10, PAGES = 4, DAY = 86400000, CHIPS = 7;
-  let issues = [], chosen = "", limit = PAGE;
+  const PAGE = 10, PAGES = 4, DAY = 86400000;
+  let issues = [], limit = PAGE;
 
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -24,58 +24,43 @@
     return format.format(Math.round(days / 365), "year");
   }
 
-  function card(issue) {
-    const li = el("li", "issue glass"), title = el("h3"), a = el("a", "", issue.title), meta = el("p", "meta");
+  // one row: the title with its labels, then number, age and comments in small grey
+  function row(issue) {
+    const li = el("li", "issue"), title = el("p", "issue-title"), a = el("a", "", issue.title), meta = el("p", "issue-meta");
     a.href = `https://github.com/adriadam10/mkw-recomp/issues/${Number(issue.number)}`;
     a.dir = "auto";
-    title.append(a);
-    li.append(el("p", "num", `#${issue.number}`), title);
-    if (issue.labels.length) {
-      const tags = el("p", "labels");
-      tags.append(...issue.labels.map((label) => el("span", "tag", label)));
-      li.append(tags);
-    }
+    title.append(a, ...issue.labels.map((label) => el("span", "tag", label)));
     const time = el("time", "", age(issue.date));
     time.dateTime = issue.date;
     time.title = state.dataset.opened.replace("{d}", issue.date);
-    meta.append(time);
+    meta.append(el("bdi", "", `#${issue.number}`), time);
     if (issue.comments > 0) meta.append(el("span", "", state.dataset.comments.replace("{n}", issue.comments)));
-    li.append(meta);
+    li.append(title, meta);
     return li;
   }
 
   function draw() {
     const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const chosen = labels.value;
     const found = issues.filter((i) => (!chosen || i.labels.includes(chosen)) && words.every((w) => i.search.includes(w)));
     const shown = found.slice(0, limit);
-    list.replaceChildren(...shown.map(card));
+    list.replaceChildren(...shown.map(row));
     more.hidden = found.length <= limit;
     state.textContent = found.length
       ? state.dataset.count.replace("{shown}", shown.length).replace("{total}", found.length)
       : state.dataset.empty;
   }
 
-  function chip(name, text, count) {
-    const button = el("button", "chip", text);
-    button.type = "button";
-    button.setAttribute("aria-pressed", String(chosen === name));
-    button.append(el("span", "", count));
-    button.addEventListener("click", () => {
-      chosen = name;
-      limit = PAGE;
-      for (const other of labels.children) other.setAttribute("aria-pressed", String(other === button));
-      draw();
-    });
-    return button;
-  }
-
+  // the labels as a select, the commonest first; a label per release would bury them (the search box finds those)
   function drawLabels() {
     const counts = new Map();
     for (const issue of issues) for (const name of issue.labels) counts.set(name, (counts.get(name) || 0) + 1);
-    // the few that sort the list best; a label per release would bury them (the search box finds those)
     const sorted = [...counts].filter(([name]) => !/^v\d/.test(name))
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, CHIPS);
-    labels.replaceChildren(chip("", labels.dataset.all, issues.length), ...sorted.map(([name, n]) => chip(name, name, n)));
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    labels.replaceChildren(
+      new Option(`${labels.dataset.all} (${issues.length})`, ""),
+      ...sorted.map(([name, n]) => new Option(`${name} (${n})`, name)),
+    );
     labels.hidden = !sorted.length;
   }
 
@@ -105,6 +90,7 @@
     state.classList.remove("loading");
     tools.hidden = false;
     q.addEventListener("input", () => { limit = PAGE; draw(); });
+    labels.addEventListener("change", () => { limit = PAGE; draw(); });
     more.addEventListener("click", () => {
       const first = limit;
       limit += PAGE;

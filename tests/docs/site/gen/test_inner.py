@@ -1,4 +1,4 @@
-"""docs/site/gen/inner.py and assets/inner.js, issues.js: help, issues, changelog, how it works, contribute.
+"""docs/site/gen/inner.py and assets/inner.js, issues.js, site.js: help, issues, changelog, how, contribute, download.
 
 Why: these pages hide most of what they hold until the reader asks for it, so what has to be true is that nothing is
 lost (no script, an address with #id, a search) and that text from GitHub stays text. The behaviour tests run the built
@@ -62,7 +62,7 @@ def read(site: Path, name: str) -> str:
     return (site / name).read_text(encoding="utf-8")
 
 
-def run_page(site: Path, name: str, probe: str, fragment: str = "", before: str = "") -> dict:
+def run_page(site: Path, name: str, probe: str, fragment: str = "", before: str = "", width: int = 1440) -> dict:
     """The page in a headless browser: `before` runs ahead of its scripts, `probe` after load and fills `out`."""
     html = read(site, name).replace('<meta charset="utf-8">', f'<meta charset="utf-8"><script>{before}</script>', 1)
     script = f"""<script>addEventListener("load", () => setTimeout(async () => {{
@@ -76,12 +76,12 @@ def run_page(site: Path, name: str, probe: str, fragment: str = "", before: str 
   pre.textContent = JSON.stringify(out);
   document.body.append(pre);
 }}, 200));</script>"""
-    harness = site / f"probe-{name}"
+    harness = (site / name).with_name(f"probe-{Path(name).name}")   # beside the page: its links are relative
     harness.write_text(html.replace("</body>", script + "</body>"), encoding="utf-8")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         done = subprocess.run(
             [BROWSER, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}",
-             "--window-size=1440,900", "--virtual-time-budget=5000", "--dump-dom",
+             f"--window-size={width},900", "--virtual-time-budget=5000", "--dump-dom",
              harness.as_uri() + (f"#{fragment}" if fragment else "")],
             capture_output=True, timeout=120, check=True)
     found = re.search(r'<pre id="probe-result">(.*?)</pre>', done.stdout.decode("utf-8"), re.S)
@@ -93,12 +93,26 @@ def run_page(site: Path, name: str, probe: str, fragment: str = "", before: str 
 
 # ---- what is in the pages
 
-def test_each_help_topic_has_a_chip_that_links_to_it(site):
+FLAT = ("help.html", "issues.html", "changelog.html", "how-it-works.html", "contribute.html", "download.html",
+        "mods.html", "wiki/index.html", "wiki/faq.html")
+
+
+@pytest.mark.parametrize("name", FLAT)
+def test_the_inner_pages_have_no_cards_plates_or_glows(site, name):
+    body = read(site, name).split('<main id="main">')[1].split("</main>")[0]
+    classes = {c for found in re.findall(r'class="([^"]*)"', body) for c in found.split()}
+    assert not classes & {"glass", "glow", "plate", "card", "tile"}, name
+
+
+def test_each_help_topic_is_listed_for_wide_screens_and_phones(site):
     page = read(site, "help.html")
-    chips = re.findall(r'<a class="topic-chip chip" href="#(topic-[a-z0-9-]+)"', page)
-    assert chips == ["topic-faq-the-game", "topic-faq-platforms", "topic-troubleshooting-gpu-crashes"]
-    for ident in chips:
+    links = re.findall(r'<a class="topic-link" href="#(topic-[a-z0-9-]+)"', page)
+    assert links == ["topic-faq-the-game", "topic-faq-platforms", "topic-troubleshooting-gpu-crashes"]
+    assert re.findall(r'<option value="(topic-[a-z0-9-]+)"', page) == links
+    assert not re.search(r'<a class="topic-link"[^>]* dir=', page), "the tick beside it follows the page's direction"
+    for ident in links:
         assert f'id="{ident}"' in page
+    assert page.index('id="q"') < page.index('class="topic-link"') < page.index('class="topic"')
     assert "assets/inner.css" in page and "assets/inner.js" in page
 
 
@@ -114,23 +128,72 @@ def test_every_version_keeps_its_address_and_the_newest_shows_its_summary(site):
 def test_the_issues_page_leads_to_github_without_javascript(site):
     page = read(site, "issues.html")
     assert re.search(rf'<noscript>.*?href="{sources.REPO}/issues".*?</noscript>', page, re.S)
-    assert 'id="issue-labels"' in page and 'id="issue-more"' in page
+    assert '<select id="issue-labels"' in page and 'id="issue-more"' in page
 
 
 def test_how_it_works_is_a_story_with_the_technical_table_folded_away(site):
     page = read(site, "how-it-works.html")
     story = page.split('<ol class="story">')[1].split("</ol>")[0]
     assert story.count("<li") == 5
-    curious = page.split('<details class="curious')[1].split("</details>")[0]
-    assert "AArch64" in curious and "SM86" in curious and "SM86" not in story
+    versus = page.split('<table class="compare versus">')[1].split("</table>")[0]
+    assert versus.count('<th scope="col">') == 2 and versus.count("<tr>") == 4
+    curious = page.split('<details class="curious">')[1].split("</details>")[0]
+    assert "<table" in curious and "AArch64" in curious and "SM86" in curious and "SM86" not in story
 
 
-def test_contribute_has_a_card_for_each_way_and_the_pull_request_steps(site):
+def test_contribute_has_a_row_for_each_way_and_the_pull_request_steps(site):
     page = read(site, "contribute.html")
-    assert page.count('<li class="way') == 7
+    ways = page.split('<dl class="ways">')[1].split("</dl>")[0]
+    assert ways.count("<dt>") == ways.count("<dd>") == 7
     assert DISCORD in page and f"{sources.REPO}/contribute" in page and f"{sources.REPO}/tree/main/docs/logic-hz" in page
     steps = page.split('<ol class="steps">')[1].split("</ol>")[0]
     assert steps.count("<li") == 5 and "git config core.hooksPath tools/git" in steps
+
+
+def test_download_has_one_button_a_system_and_the_sums_behind_a_click(site):
+    page = read(site, "download.html")
+    body = page.split('<main id="main">')[1].split("</main>")[0]
+    columns = body.split('<div class="system">')[1:3]
+    assert len(columns) == 2
+    for column in columns:
+        assert column.split('<div class="system"')[0].split("</section>")[0].count('class="btn get"') == 1
+    assert re.findall(r'data-suffix="([^"]+)"', body.split('<details class="sums">')[0]) == [
+        "windows-x64.zip", "windows-x64-noavx2.zip", "x86_64.AppImage", "x86_64-noavx2.AppImage", "aarch64.AppImage"]
+    sums = body.split('<details class="sums">')[1].split("</details>")[0]
+    assert sums.count('class="file"') == sums.count('class="sha"') == sums.count("data-copy=") == 5
+    assert body.count('<ol class="numbered">') == 2 and '<dl class="spec">' in body
+    assert body.count(f'href="{sources.REPO}/releases"') == 1
+
+
+NEWER = {"tag_name": "v99.0.0", "published_at": "2027-05-06T00:00:00Z", "assets": [
+    {"name": f"mkw-recomp-99.0.0-{suffix}", "size": size * 1048576, "digest": "sha256:" + letter * 64,
+     "browser_download_url": f"https://github.com/adriadam10/mkw-recomp/releases/download/v99.0.0/{suffix}"}
+    for suffix, size, letter in (("windows-x64.zip", 11, "a"), ("windows-x64-noavx2.zip", 12, "b"),
+                                 ("x86_64.AppImage", 13, "c"), ("x86_64-noavx2.AppImage", 14, "d"))]}
+
+
+@needs_browser
+def test_a_newer_release_rewrites_the_download_links_sizes_and_sums(site):
+    before = (f"window.fetch = async () => new Response({json.dumps(json.dumps(NEWER))});"
+              "Object.defineProperty(navigator, 'clipboard', {value: {writeText: async (t) => { window.copied = t; }}});")
+    out = run_page(site, "download.html", """
+      const main = $('.systems [data-suffix="windows-x64.zip"]');
+      out.version = $("main [data-version]").textContent;
+      out.link = main.querySelector("a.get").href.split("/").slice(-2).join("/");
+      out.size = main.querySelector(".size").textContent;
+      out.other = $('.systems [data-suffix="x86_64-noavx2.AppImage"] a.get').href.split("/").pop();
+      const row = $('.sums [data-suffix="x86_64.AppImage"]');
+      out.file = row.querySelector(".file").textContent;
+      out.sum = row.querySelector("code").textContent;
+      $(".sums").open = true;
+      row.querySelector("button").click();
+      await new Promise((done) => setTimeout(done, 50));
+      out.copied = window.copied;
+      out.gone = $$('[data-suffix="aarch64.AppImage"]').map((e) => e.hidden);
+    """, before=before)
+    assert out == {"version": "99.0.0", "link": "v99.0.0/windows-x64.zip", "size": "11 MB",
+                   "other": "x86_64-noavx2.AppImage", "file": "mkw-recomp-99.0.0-x86_64.AppImage", "sum": "c" * 64,
+                   "copied": "c" * 64, "gone": [True, True]}
 
 
 def test_text_from_github_is_never_read_as_markup():
@@ -144,9 +207,10 @@ def test_text_from_github_is_never_read_as_markup():
 def test_help_shows_one_topic_and_searches_them_all(site):
     out = run_page(site, "help.html", """
       out.first = seen(".topic").map((t) => t.id);
-      $$(".topic-chip")[1].click();
+      $$(".topic-link")[1].click();
       out.second = seen(".topic").map((t) => t.id);
-      out.current = $$(".topic-chip[aria-current]").map((c) => c.hash);
+      out.current = $$(".topic-link[aria-current]").map((c) => c.hash);
+      out.select = $("#topic-select").value;
       type("#q", "zebracrossing");
       out.found = seen(".topic").map((t) => t.id);
       type("#q", "nothing-like-this");
@@ -156,8 +220,20 @@ def test_help_shows_one_topic_and_searches_them_all(site):
     """)
     assert out["first"] == ["topic-faq-the-game"]
     assert out["second"] == out["back"] == ["topic-faq-platforms"]
-    assert out["current"] == ["#topic-faq-platforms"]
+    assert out["current"] == ["#topic-faq-platforms"] and out["select"] == "topic-faq-platforms"
     assert out["found"] == ["topic-troubleshooting-gpu-crashes"] and out["none"] == 1
+
+
+@needs_browser
+def test_on_a_phone_help_picks_a_topic_from_a_select(site):
+    out = run_page(site, "help.html", """
+      out.list = seen(".topic-link").length;
+      out.select = seen("#topic-select").length;
+      $("#topic-select").value = "topic-troubleshooting-gpu-crashes";
+      $("#topic-select").dispatchEvent(new Event("change"));
+      out.shown = seen(".topic").map((t) => t.id);
+    """, width=500)
+    assert out == {"list": 0, "select": 1, "shown": ["topic-troubleshooting-gpu-crashes"]}
 
 
 @needs_browser
@@ -201,19 +277,20 @@ GITHUB = f"window.fetch = async () => new Response({json.dumps(json.dumps(ISSUES
 def test_issues_come_ten_at_a_time_filtered_by_label(site):
     out = run_page(site, "issues.html", """
       out.first = $$("#issue-list > li").length;
-      out.title = $("#issue-list h3").textContent;
+      out.title = $("#issue-list .issue-title a").textContent;
       out.markup = $$("#issue-list img, #issue-list b, #issue-labels b").length;
       $("#issue-more").click();
       out.more = $$("#issue-list > li").length;
-      $$("#issue-labels button").find((b) => b.textContent.startsWith("bug")).click();
+      out.options = $$("#issue-labels option").map((o) => o.value);
+      $("#issue-labels").value = "bug";
+      $("#issue-labels").dispatchEvent(new Event("change"));
       out.bugs = $$("#issue-list > li").length;
-      out.pressed = $$('#issue-labels [aria-pressed="true"]').length;
       $("#issue-more").click();
       out.all = $$("#issue-list > li").length;
       out.done = seen("#issue-more").length;
     """, before=GITHUB)
     assert out == {"first": 10, "title": "<img src=x onerror=alert(1)>", "markup": 0, "more": 20, "bugs": 10,
-                   "pressed": 1, "all": 12, "done": 0}
+                   "options": ["", "<b>ideas</b>", "bug"], "all": 12, "done": 0}
 
 
 @needs_browser

@@ -62,12 +62,11 @@ def launcher(site: Site, shots: list[str], version: str) -> str:
         screens.append(f'<a id="screen-{name}" role="tabpanel" aria-labelledby="tab-{name}" data-zoom '
                        f'data-about="{site.t(f"tour.{name}.v")}" href="{site.root}shots/{site.lang}-{name}.webp">'
                        f'{site.shot(name, lazy=i > 0)}</a>')
-    return f"""<section class="band launcher" id="launcher">
+    return f"""<section class="band launcher chequer" id="launcher">
   <div class="sec" data-rise><h2>{site.t("tour.title")}</h2></div>
   <div class="tabs" role="tablist">{"".join(tabs)}</div>
   <div class="screens">{"".join(screens)}</div>
   <p class="about" id="about" aria-live="polite">{site.t(f"tour.{shots[0]}.v")}</p>
-  <p class="note-i">{site.t("tour.lead", v=version)}</p>
   <dialog id="zoom" aria-label="{site.t("tour.title")}"><div class="zoom-bar"><button type="button" class="btn small">{site.t("tour.close")} <span aria-hidden="true">&#10005;</span></button></div><img alt=""></dialog>
 </section>"""
 
@@ -119,11 +118,10 @@ def speed(site: Site) -> str:
         few = f'<p class="note-i">{site.t("run.few")}</p>' if count < ROWS else ""
         groups.append(f'<div class="rows" id="rows-{maker}" role="tabpanel" aria-labelledby="v-{maker}" tabindex="0">'
                       f"<h3>{maker}</h3>{rows}{few}</div>")
-    facts = "".join(f'<div data-fact="{key}"><dt>{site.t(label)}</dt><dd></dd></div>' for key, label in (
-        ("low", "run.low"), ("speed", "run.speed"), ("problems", "run.problems"), ("version", "perf.version"),
-        ("res", "perf.res"), ("cpu", "perf.cpu")))
+    facts = "".join(f'<div data-fact="{key}"><dt>{site.t(label)}</dt><dd></dd></div>'
+                    for key, label in (("speed", "run.speed"), ("res", "perf.res"), ("version", "perf.version")))
     first, last = site.data["releases"]
-    return f"""<section class="band glow" id="speed">
+    return f"""<section class="band" id="speed">
   <div class="sec" data-rise><h2>{site.t("run.title")}</h2><p>{site.t("run.lead")}</p></div>
   <div class="speed" data-rise>
     <div>
@@ -133,9 +131,10 @@ def speed(site: Site) -> str:
       <p class="note-i">{site.t("run.note", a=first, b=last)}</p>
       <p><a href="performance.html">{site.t("run.all")}</a></p>
     </div>
-    <aside class="detail glass" aria-live="polite" hidden data-sample="{site.t("run.sample")}">
-      <h3></h3><p class="big"><output></output><span>{site.t("run.fps")}</span></p>
-      <dl>{facts}</dl><p class="note-i">{site.t("run.full")}</p><p class="note-i sample"></p>
+    <aside class="detail glass" aria-live="polite" hidden>
+      <h3></h3>
+      <p class="big"><span><output class="fps"></output><small>{site.t("run.fps")}</small></span><span><output class="low"></output><small>{site.t("perf.low")}</small></span></p>
+      <dl>{facts}</dl><p class="note-i">{site.t("run.full")}</p>
     </aside>
   </div>
 </section>"""
@@ -172,13 +171,13 @@ def frames(site: Site) -> str:
 
 def needs(site: Site) -> str:
     rows = "".join(
-        f'<li class="glass" style="--i:{i}"><span class="tick">{icon("check")}</span><h3>{site.t(f"dl.req.{k}")}</h3>'
+        f'<li style="--i:{i}"><span class="tick">{icon("check")}</span><h3>{site.t(f"dl.req.{k}")}</h3>'
         f'<p>{site.t(f"dl.req.{k}.v")}</p></li>'
         for i, k in enumerate(("os", "cpu", "gpu", "ram", "disk", "game"))
     )
     steps = "".join(f'<li data-rise style="--i:{i}"><h3>{site.t(f"steps.{i}")}</h3><p>{site.t(f"steps.{i}.v")}</p></li>'
                     for i in (1, 2, 3))
-    return f"""<section class="band glow" id="need">
+    return f"""<section class="band chequer" id="need">
   <div class="sec" data-rise><h2>{site.t("need.title")}</h2><p>{site.t("need.sub")}</p></div>
   <ul class="check" data-rise>{rows}</ul>
   <div class="sec second" data-rise><h2>{site.t("steps.title")}</h2></div>

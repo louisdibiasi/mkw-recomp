@@ -8,7 +8,7 @@ Tests of [`docs/site/gen/`](../../../../docs/site/gen/), mirrored from the sourc
 |---|---|
 | `test_generate.py` | docs/site/gen/generate.py: every page in every language, no dead link inside the site, wiki text kept inert. |
 | `test_home.py` | docs/site/gen/home.py: every card goes to its maker, a maker with few cards is filled with runs, nothing is lost. |
-| `test_inner.py` | docs/site/gen/inner.py and assets/inner.js, issues.js: help, issues, changelog, how it works, contribute. |
+| `test_inner.py` | docs/site/gen/inner.py and assets/inner.js, issues.js, site.js: help, issues, changelog, how, contribute, download. |
 | `test_mods_site.py` | docs/site/gen/mods.py: GameBanana's mod list, filtered and escaped, with the committed snapshot as fallback. |
 | `test_seo.py` | docs/site/gen/seo.py: the head's search and link-preview tags, the home page's JSON-LD and the sitemap. |
 | `test_wiki.py` | docs/site/gen/wiki.py: the wiki as pages of the site, without anything on game files, links and anchors intact. |
