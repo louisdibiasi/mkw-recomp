@@ -19,7 +19,9 @@ uv run docs/site/gen/generate.py --wiki build/wiki
 python3 -m http.server -d build/site
 ```
 
-Publishing is `.github/workflows/pages.yml`. It needs Settings > Pages > Source set to "GitHub Actions" once. For
-another address (a domain of its own), change `URL` and `BASE` in `gen/generate.py`.
+Publishing is `.github/workflows/pages.yml`. It needs Settings > Pages > Source set to "GitHub Actions" once; a fork
+also sets the repository variable `PUBLISH_SITE` to `true`. The workflow passes the Pages address to the generator, so
+a domain of its own needs no change here. For search engines, add the site in Google Search Console and submit
+`sitemap.xml`.
 
 What the site does not show: the game, anything of it, or how to get or prepare a copy.

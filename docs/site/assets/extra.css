@@ -1,0 +1,76 @@
+/* The wiki and the mod list, on top of site.css and its colours. */
+
+/* ---- wiki: the sidebar beside the article ---- */
+.wiki { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 32px 56px; align-items: start; }
+.wiki-side { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 4px 8px 4px 4px; }
+.wiki-filter { margin-bottom: 8px; }
+.wiki-filter label, .wiki-filter input { width: 100%; }
+.wiki-menu { border: 0; margin-top: 16px; }
+.wiki-menu summary { cursor: pointer; padding: 6px 0; font-style: var(--lean); font-weight: 800; font-stretch: 112%; }
+.wiki-menu ul { list-style: none; margin: 6px 0 0; padding: 0; padding-inline: 4px; }
+.wiki-menu a { display: block; position: relative; isolation: isolate; padding: 5px 12px; color: var(--heading); text-decoration: none; font-size: .92rem; line-height: 1.4; }
+.wiki-menu a::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 4px; transform: skewX(var(--slant)); }
+.wiki-menu a:hover { color: var(--text); }
+.wiki-menu a:hover::before { background: var(--raised); }
+.wiki-menu a[aria-current="page"] { color: #fff; font-weight: 700; }
+.wiki-menu a[aria-current="page"]::before { background: var(--blue); }
+.wiki-toc .level-3 a { padding-inline-start: 26px; font-size: .86rem; color: var(--dim); }
+.wiki-toc .level-4 a, .wiki-toc .level-5 a, .wiki-toc .level-6 a { padding-inline-start: 40px; font-size: .83rem; color: var(--dim); }
+.wiki-toc .level-3 a:hover, .wiki-toc .level-4 a:hover { color: var(--text); }
+
+.wiki-article { min-width: 0; max-width: 860px; padding: 0; }
+.wiki-article > :first-child { margin-top: 0; }
+.wiki-article h2 { font-size: clamp(1.4rem, 2.2vw, 1.75rem); margin: 1.8em 0 .6em; padding-top: .7em; border-top: 1px solid var(--line); }
+.wiki-article h2:first-child { padding-top: 0; border-top: 0; }
+.wiki-article h3 { font-size: 1.15rem; margin: 1.6em 0 .5em; }
+.wiki-article p, .wiki-article li { max-width: 72ch; }
+.wiki-article ul, .wiki-article ol { padding-inline-start: 1.3em; }
+.wiki-article li::marker { color: var(--sky); }
+.wiki-article pre { max-width: 100%; }
+.wiki-article .scroll { margin: 0 0 1.2em; border: 1px solid var(--line); border-radius: 8px; }
+.wiki-article td code { overflow-wrap: normal; white-space: nowrap; }
+.wiki-article blockquote { margin: 0 0 1em; padding-inline-start: 16px; border-inline-start: 3px solid var(--blue); color: var(--heading); }
+.wiki-edit { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: .9rem; }
+
+/* the index: one block a page */
+.wiki-article .wiki-cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 28px 32px; }
+.wiki-cards > li { border-top: 3px solid var(--blue); padding-top: 14px; }
+.wiki-article .wiki-cards h2 { font-size: 1.2rem; margin: 0 0 8px; padding: 0; border: 0; }
+.wiki-cards h2 a { color: var(--text); text-decoration: none; }
+.wiki-cards h2 a:hover { color: var(--sky); }
+.wiki-article .wiki-cards ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.wiki-cards ul li { margin-bottom: 4px; }
+.wiki-cards ul a { color: var(--heading); text-decoration: none; }
+.wiki-cards ul a:hover { color: var(--sky); text-decoration: underline; }
+
+@media (max-width: 900px) {
+  .wiki { grid-template-columns: minmax(0, 1fr); }
+  .wiki-side { position: static; max-height: none; overflow: visible; }
+  .wiki-menu { margin-top: 8px; border-top: 1px solid var(--line); }
+  .wiki-menu summary { padding: 10px 0; }
+}
+
+/* ---- mods ---- */
+.modlist > h2 + p { max-width: 66ch; }
+.mods-controls label { flex: 0 1 220px; }
+.mods-controls .mods-search { flex: 1 1 260px; max-width: 520px; }
+.mods-controls input, .mods-controls select { width: 100%; }
+.no-js .modlist [data-count] { display: none; }
+.mod-rows { list-style: none; margin: 0 0 24px; padding: 0; border-bottom: 1px solid var(--line); }
+.mod { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 32px; align-items: center; position: relative; padding: 14px 14px; border-top: 1px solid var(--line); content-visibility: auto; contain-intrinsic-size: auto 84px; }
+.mod:hover { background: var(--panel); }
+.mod::before { content: ""; position: absolute; inset-block: 14px; inset-inline-start: 0; width: 5px; background: var(--blue); transform: skewX(var(--slant)); opacity: 0; transition: opacity .12s; }
+.mod:hover::before, .mod:focus-within::before { opacity: 1; }
+.mod p { margin: 0; max-width: none; }
+.mod-name { grid-column: 1; font-weight: 700; font-stretch: 108%; color: var(--text); text-decoration: none; overflow-wrap: anywhere; justify-self: start; }
+.mod-name:hover { color: var(--sky); text-decoration: underline; }
+.mod-name + p { grid-column: 1; color: var(--heading); font-size: .875rem; overflow-wrap: anywhere; }
+.mod-stats { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; color: var(--dim); font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 700px) {
+  .mods-controls label, .mods-controls .mods-search { flex: 1 1 100%; max-width: none; }
+  .mod { grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding-inline: 12px; }
+  .mod-stats { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) { .mod::before { transition: none; } }

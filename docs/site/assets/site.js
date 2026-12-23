@@ -1,41 +1,32 @@
-// Menu, the download for this system, the newest release and the small page helpers.
+// Menus, the download for this system, the newest release and the small page helpers.
 (() => {
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-  const locale = `${document.documentElement.lang}-u-nu-latn`;
-  const speed = (v) => v.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const json = (id) => { const el = document.getElementById(id); return el ? JSON.parse(el.textContent) : null; };
 
   const burger = $(".burger"), nav = $("#nav");
   burger.addEventListener("click", () => {
     burger.setAttribute("aria-expanded", String(nav.classList.toggle("open")));
   });
-  const lang = $(".lang");
-  document.addEventListener("click", (e) => { if (!lang.contains(e.target)) lang.open = false; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") lang.open = false; });
-
-  // ---- the launcher's screens, one at a time
-  const tabs = $$('.tabs [role="tab"]');
-  function show(tab) {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  // the header's menus: one open at a time, closed by a click elsewhere or Escape
+  const menus = $$(".top details");
+  document.addEventListener("click", (e) => {
+    for (const m of menus) if (!m.contains(e.target)) m.open = false;
+  });
+  // a link to a part of this very page loads nothing, so the menus have to close themselves
+  nav.addEventListener("click", (e) => {
+    if (!e.target.closest("a")) return;
+    for (const m of menus) m.open = false;
+    nav.classList.remove("open");
+    burger.setAttribute("aria-expanded", "false");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    for (const m of menus) {
+      if (!m.open) continue;
+      m.open = false;
+      $("summary", m).focus();
     }
-  }
-  if (tabs.length) show(tabs[0]);
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => show(tab));
-    tab.addEventListener("keydown", (e) => {
-      const rtl = document.documentElement.dir === "rtl";
-      const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      const next = tabs[(i + step + tabs.length) % tabs.length];
-      show(next);
-      next.focus();
-    });
   });
 
   // ---- which system is this: only Windows and Linux have a build
@@ -56,7 +47,7 @@
       if (!file) continue;
       const button = $("a", box);
       button.href = file.url;
-      button.textContent = packages.labels[key];
+      $("span", button).textContent = packages.labels[key];
       $(".size", box).textContent = `${Math.round(file.size / 1048576)} MB`;
       if (os) button.classList.toggle("ghost", key !== os);
     }
@@ -89,7 +80,7 @@
       if (!a.browser_download_url.startsWith("https://github.com/adriadam10/mkw-recomp/")) continue;
       files[a.name.replace(`mkw-recomp-${version}-`, "")] = { url: a.browser_download_url, size: a.size, name: a.name, digest: (a.digest || "").replace("sha256:", "") };
     }
-    if (!files[SUFFIX.windows]) return;   // still uploading
+    if (!files[SUFFIX.windows] || !files[SUFFIX.linux]) return;   // still uploading
     $$("[data-version]").forEach((el) => { el.textContent = version; });
     $$("[data-released]").forEach((el) => { el.textContent = el.dateTime = release.published_at.slice(0, 10); });
     for (const row of $$(".packages li")) {
@@ -114,24 +105,6 @@
       try { await navigator.clipboard.writeText(b.dataset.copy); } catch { return; }
       b.textContent = b.dataset.done;
       setTimeout(() => { b.textContent = label; }, 1500);
-    });
-  }
-
-  // ---- will it run: one card's numbers
-  const picker = $("#gpu"), cards = json("cards");
-  if (picker && cards) {
-    const box = $(".readout");
-    picker.addEventListener("change", () => {
-      const c = cards[picker.value];
-      box.hidden = !c;
-      if (!c) return;
-      const set = (k, v) => { $(`[data-r="${k}"]`, box).textContent = v; };
-      set("speed", c.speed == null ? "–" : `${speed(c.speed)}x`);
-      set("fps", c.fps == null ? "–" : c.fps.toLocaleString(locale));
-      set("low", c.low == null ? "–" : c.low.toLocaleString(locale));
-      set("problems", c.problems == null ? "–" : `${c.problems}%`);
-      const sample = $('[data-r="sample"]', box);
-      sample.textContent = sample.dataset.template.replace("{logs}", c.logs).replace("{reviews}", c.reviews);
     });
   }
 

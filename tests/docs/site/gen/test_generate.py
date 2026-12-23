@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "docs/site/gen"))
 
 import generate  # noqa: E402
 import sources  # noqa: E402
+import wiki as wiki_pages  # noqa: E402
 
 
 class Page(HTMLParser):
@@ -44,7 +45,9 @@ def test_the_site_builds_whole(tmp_path):
     written = generate.build(out, wiki=wiki, offline=True)
 
     languages = generate.load_strings()
-    assert len(written) == 10 * len(languages) + 1   # ten pages each, and one 404
+    # ten pages each, one 404, and the wiki's pages in English only
+    assert len(written) == 10 * len(languages) + 1 + len(wiki_pages.pages(wiki))
+    assert (out / "sitemap.xml").is_file() and (out / "assets/share.png").is_file()
     parsed = {path: Page(path) for path in written}
     for path, page in parsed.items():
         assert len(page.ids) == len(set(page.ids)), f"{path.name}: an id twice"
@@ -112,3 +115,30 @@ def test_gpu_names_are_shortened():
     assert sources.gpu_name("NVIDIA GeForce RTX 4060 Laptop GPU") == "RTX 4060 Laptop"
     assert sources.gpu_name("AMD Radeon RX 9070 XT (RADV GFX1201)") == "RX 9070 XT"
     assert sources.gpu_name("AMD Custom GPU 0932 (RADV VANGOGH)") == "Steam Deck"
+
+
+def test_the_published_address_reaches_the_pages(tmp_path):
+    out = tmp_path / "site"
+    generate.build(out, offline=True, url="https://someone.github.io/mkw-recomp")
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert '<link rel="canonical" href="https://someone.github.io/mkw-recomp/">' in page
+    assert "https://someone.github.io/mkw-recomp/performance.html" in (out / "sitemap.xml").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("url", ["http://plain.example/", "javascript:alert(1)", 'https://a.example/"><x'])
+def test_an_address_that_is_not_a_web_address_is_refused(url):
+    with pytest.raises(SystemExit):
+        generate.address(url)
+
+
+def test_the_search_console_tag_is_on_the_home_page_only(tmp_path):
+    out, token = tmp_path / "site", "abcDEF123_-abcDEF123_-abcDEF123_-abcDEF1234"
+    generate.build(out, offline=True, verify=token)
+    tag = f'<meta name="google-site-verification" content="{token}">'
+    assert tag in (out / "index.html").read_text(encoding="utf-8")
+    assert tag not in (out / "download.html").read_text(encoding="utf-8")
+
+
+def test_a_tag_that_is_not_a_token_is_refused(tmp_path):
+    with pytest.raises(SystemExit):
+        generate.build(tmp_path / "site", offline=True, verify='"><script>')
