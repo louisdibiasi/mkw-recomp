@@ -62,6 +62,8 @@ def test_the_home_page_has_its_sections_and_an_icon_on_each_download(tmp_path):
     assert (out / "assets/home.css").is_file() and (out / "assets/home.js").is_file()
     assert 'id="frames"' in page and 'data-times="4"' in page
     assert 'id="hold"' not in page, "the screens no longer move by themselves"
+    # the screenshots carry a chequer of their own, so the section behind them stays plain
+    assert 'class="band launcher" id="launcher"' in page
 
 
 def test_a_run_row_carries_nothing_the_release_update_rewrites():

@@ -62,7 +62,7 @@ def launcher(site: Site, shots: list[str], version: str) -> str:
         screens.append(f'<a id="screen-{name}" role="tabpanel" aria-labelledby="tab-{name}" data-zoom '
                        f'data-about="{site.t(f"tour.{name}.v")}" href="{site.root}shots/{site.lang}-{name}.webp">'
                        f'{site.shot(name, lazy=i > 0)}</a>')
-    return f"""<section class="band launcher chequer" id="launcher">
+    return f"""<section class="band launcher" id="launcher">
   <div class="sec" data-rise><h2>{site.t("tour.title")}</h2></div>
   <div class="tabs" role="tablist">{"".join(tabs)}</div>
   <div class="screens">{"".join(screens)}</div>
