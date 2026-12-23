@@ -115,7 +115,7 @@ def footer(site: Site, name: str, root: str, local: str) -> str:
   </div>
   <div class="foot-legal">
     <div><h2>{site.t("foot.h.unofficial")}</h2><p>{site.t("foot.unofficial")}</p></div>
-    <div><h2>{site.t("foot.h.licence")}</h2><p>{site.t("foot.mit")}</p><p>{site.t("foot.tux")}</p></div>
+    <div><h2>{site.t("foot.h.licence")}</h2><p>{site.t("foot.mit")}</p><p>{site.t("foot.tux")}</p><p>{site.t("foot.by")}</p></div>
     <div><h2>{site.t("foot.h.marks")}</h2><p>{site.t("foot.gpu")}</p><p>{site.t("foot.ms")}</p></div>
   </div>
   <div class="foot-end"><a class="btn small up" href="#top">{icon("up")}<span>{site.t("foot.top")}</span></a></div>

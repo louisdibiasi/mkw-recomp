@@ -298,6 +298,7 @@
   "foot.h.licence": "许可与致谢",
   "foot.h.marks": "商标",
   "foot.tux": "Tux 由 Larry Ewing 用 The GIMP 绘制。",
+  "foot.by": "网站制作：Louis Di Biasi",
   "foot.ms": "Windows 是 Microsoft 的商标。",
   "run.note": "玩家日志的中位数，版本 {a} 至 {b}。",
   "mods.featured": "最受欢迎：{total} 个模组中的 {n} 个",

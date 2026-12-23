@@ -69,3 +69,10 @@ def test_a_run_row_carries_nothing_the_release_update_rewrites():
     rows, _ = home.vendor_rows(make_site([], [run("Intel Arc 140V", 29.2)]), "Intel")
     assert "data-version" not in rows and "data-released" not in rows
     assert 'data-run-version="0.1.26"' in rows
+
+
+def test_the_footer_says_who_made_the_site_in_every_language(tmp_path):
+    out = tmp_path / "site"
+    generate.build(out, offline=True)
+    for page in ("index.html", "ar/index.html", "ja/download.html"):
+        assert "Louis Di Biasi" in (out / page).read_text(encoding="utf-8"), page
