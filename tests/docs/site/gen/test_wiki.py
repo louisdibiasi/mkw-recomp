@@ -133,3 +133,31 @@ def test_the_projects_own_wiki_says_nothing_on_game_files():
     assert found and found[0]["slug"] == "home"
     for page in found:
         assert not sources.GAME_FILES.search(wiki.body(page, found, t)), page["slug"]
+
+
+SECRET = "## The game\n\n### Secret\n\nfrom-outside-the-wiki\n"
+
+
+def published(folder: Path) -> str:
+    entries = [e["html"] for g in sources.wiki_entries(folder, "FAQ") for e in g["entries"]]
+    return "".join(entries + [p["html"] for p in wiki.pages(folder)])
+
+
+def test_a_wiki_file_that_is_a_link_is_not_read(tmp_path, monkeypatch):
+    # anyone who can edit the wiki can commit a symlink, and the workflow's clone would follow it
+    (tmp_path / "FAQ.md").write_text(SECRET, encoding="utf-8")
+    assert "from-outside-the-wiki" in published(tmp_path)
+    monkeypatch.setattr(Path, "is_symlink", lambda self: self.name == "FAQ.md")
+    assert "from-outside-the-wiki" not in published(tmp_path)
+
+
+def test_a_real_link_out_of_the_wiki_is_not_read(tmp_path):
+    outside = tmp_path / "outside.md"
+    outside.write_text(SECRET, encoding="utf-8")
+    folder = tmp_path / "wiki"
+    folder.mkdir()
+    try:
+        (folder / "FAQ.md").symlink_to(outside)
+    except OSError:
+        pytest.skip("this system does not let the test make a symlink")
+    assert "from-outside-the-wiki" not in published(folder)

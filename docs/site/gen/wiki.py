@@ -133,8 +133,8 @@ def pages(wiki_dir: Path | None) -> list[dict]:
         return []
     found, anchors_of = [], {}
     for stem, title in ALLOWED:
-        path = wiki_dir / f"{stem}.md"
-        if not path.is_file():
+        path = sources.wiki_file(wiki_dir, stem)
+        if not path:
             continue
         written = path.read_text(encoding="utf-8")
         source = _publishable(written, stem)

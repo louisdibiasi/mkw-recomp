@@ -184,13 +184,24 @@ def release(site: Path, offline: bool) -> dict:
     return json.loads((site / "data/release.json").read_text(encoding="utf-8"))
 
 
+def wiki_file(wiki: Path | None, page: str) -> Path | None:
+    """The page's file in the wiki clone. Not a link: others can edit the wiki, and a link could name any file here."""
+    if not wiki:
+        return None
+    path = wiki / f"{page}.md"
+    if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(wiki.resolve()):
+        return None
+    return path
+
+
 def wiki_entries(wiki: Path | None, page: str) -> list[dict]:
     """A wiki page cut at its headings: every `###` is one entry, grouped by the `##` above it."""
-    if not wiki or not (wiki / f"{page}.md").is_file():
+    path = wiki_file(wiki, page)
+    if not path:
         return []
     groups: list[dict] = []
     entry = None
-    for line in (wiki / f"{page}.md").read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             groups.append({"title": line[3:].strip(), "lead": [], "entries": []})
             entry = None

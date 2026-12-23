@@ -43,7 +43,7 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v6
       - name: Wiki   # the project's own wiki: a fork has none
-        run: git clone --depth 1 https://github.com/adriadam10/mkw-recomp.wiki.git "$RUNNER_TEMP/wiki"
+        run: git clone -c core.symlinks=false --depth 1 https://github.com/adriadam10/mkw-recomp.wiki.git "$RUNNER_TEMP/wiki"
       - name: Build
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
