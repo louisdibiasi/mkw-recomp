@@ -225,11 +225,6 @@ input, select { font: inherit; font-size: 1rem; color: var(--text); background: 
 .controls button:hover, .sha button:hover { background: var(--hover); }
 .hint { color: var(--dim); font-size: .875rem; }
 
-.ticks { list-style: none; padding: 0; margin: 0 0 24px; }
-.ticks li { padding: 11px 0; padding-inline-start: 26px; border-top: 1px solid var(--line); position: relative; }
-.ticks li:first-child { border-top: 0; padding-top: 0; }
-.ticks li::before { content: ""; position: absolute; inset-inline-start: 2px; top: calc(11px + .55em); width: 10px; height: 7px; background: var(--sky); transform: skewX(var(--slant)); }
-.ticks li:first-child::before { top: .55em; }
 .warn { border-inline-start: 3px solid var(--warn); background: var(--panel); padding: 16px 20px; margin: 0 0 20px; }
 .warn h3 { color: var(--warn); }
 .warn p:last-child { margin: 0; }

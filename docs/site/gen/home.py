@@ -193,8 +193,6 @@ def questions(site: Site) -> str:
     return f"""<section class="band alt" id="questions">
   <div class="sec" data-rise><h2>{site.t("qa.title")}</h2></div>
   <div class="folds">
-    <details><summary>{site.t("status.title")}{icon("down")}</summary><div class="prose"><p>{site.t("status.lead")}</p>{site.known_problems()}
-      <p><a href="issues.html">{site.t("status.more")}</a></p></div></details>
     <details><summary>{site.t("safe.title")}{icon("down")}</summary><div class="prose"><p>{site.t("safe.body")}</p>
       <p><a href="{REPO}/releases">github.com/adriadam10/mkw-recomp/releases</a></p></div></details>
     {faq}

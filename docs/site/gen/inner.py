@@ -96,10 +96,6 @@ def issues_body(site) -> str:
     everything = f'<a href="{REPO}/issues">{site.t("issues.all")}</a>'
     search, labels = site.t("issues.search"), site.t("issues.labels")
     return f"""{site.head(site.t("issues.title"), site.t("issues.lead"))}
-<section class="band inner known">
-  <h2>{site.t("issues.known")}</h2>
-  {site.known_problems()}
-</section>
 <section class="band inner open-issues">
   <div class="sectionhead"><h2>{site.t("issues.open")}</h2>{everything}</div>
   <noscript><p>{everything}</p></noscript>

@@ -66,6 +66,13 @@ def test_the_home_page_has_its_sections_and_an_icon_on_each_download(tmp_path):
     assert 'class="band launcher" id="launcher"' in page
 
 
+def test_no_hand_typed_list_of_problems_that_could_go_stale(tmp_path):
+    out = tmp_path / "site"
+    generate.build(out, offline=True)
+    for name in ("index.html", "issues.html", "ja/index.html", "ja/issues.html"):
+        assert 'class="ticks"' not in (out / name).read_text(encoding="utf-8"), name
+
+
 def test_a_run_row_carries_nothing_the_release_update_rewrites():
     # site.js rewrites the text of every [data-version] and [data-released] element when a newer release is out
     rows, _ = home.vendor_rows(make_site([], [run("Intel Arc 140V", 29.2)]), "Intel")

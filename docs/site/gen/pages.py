@@ -121,9 +121,6 @@ class Site:
     def english_note(self, key: str) -> str:
         return "" if self.lang == "en" else f'<p class="note">{self.t(key)}</p>'
 
-    def known_problems(self) -> str:
-        return "<ul class=\"ticks\">" + "".join(f"<li>{self.t(f'status.p{i}')}</li>" for i in range(1, 7)) + "</ul>"
-
     # ---- pages
 
     def shot(self, name: str, lazy: bool = True) -> str:
