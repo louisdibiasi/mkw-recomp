@@ -1,0 +1,57 @@
+name: Website
+
+# docs/site/gen/generate.py to GitHub Pages: when what the site shows changes on main, when the wiki is edited, and
+# daily for the latest release (the reader's browser already shows a newer one in the meantime).
+# Needs Settings > Pages > Source: GitHub Actions, once.
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/site/**
+      - docs/images/logo.svg
+      - docs/project/roadmap.toml
+      - docs/project/performance*.tsv
+      - CHANGELOG.md
+      - .github/workflows/pages.yml
+  schedule:
+    - cron: "17 5 * * *"
+  gollum:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build:
+    if: github.repository == 'adriadam10/mkw-recomp'   # forks have no Pages to deploy to
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Wiki
+        run: git clone --depth 1 "https://github.com/${{ github.repository }}.wiki.git" "$RUNNER_TEMP/wiki"
+      - name: Build
+        run: uv run docs/site/gen/generate.py --wiki "$RUNNER_TEMP/wiki" --out "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
