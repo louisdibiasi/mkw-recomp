@@ -126,7 +126,7 @@ def issues_body(site) -> str:
 # ---- changelog
 
 def _anchor(version: str) -> str:
-    return "v" + version.replace(".", "-")
+    return escape("v" + version.replace(".", "-"))
 
 
 def _split(html: str) -> tuple[str, str]:

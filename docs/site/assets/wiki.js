@@ -95,7 +95,9 @@
   fold();
 
   const links = [...toc.querySelectorAll("a")];
-  const headings = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+  const headings = links.map((a) => {
+    try { return document.getElementById(decodeURIComponent(a.hash.slice(1))); } catch { return null; }
+  });
   const LINE = 120; // a heading this near the top, under the site's header, is the one being read
   function mark() {
     const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;

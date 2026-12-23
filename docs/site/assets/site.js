@@ -125,7 +125,9 @@
 
   // a link to one entry or one version opens it (the newest release is a card with its notes inside)
   function openTarget() {
-    const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const el = id && document.getElementById(id);
     const notes = el && (el.matches(".release") ? el.querySelector(":scope > details") : el);
     if (notes && notes.tagName === "DETAILS") { notes.open = true; el.scrollIntoView(); }
   }

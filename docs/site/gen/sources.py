@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import os
 import re
 import statistics
@@ -105,7 +106,8 @@ def roadmap(root: Path) -> dict:
 
 def _number(text: str) -> float | None:
     try:
-        return float(text)
+        value = float(text)
+        return value if math.isfinite(value) else None
     except (TypeError, ValueError):
         return None
 
@@ -144,7 +146,7 @@ def releases_of_the_cards(root: Path) -> tuple[str, str]:
     """The oldest and newest release the reviews' aggregates cover."""
     path = root / "docs/project/performance-recomplauncher.tsv"
     found = sorted((r["name"] for r in _tsv(path) if r["group"] == "version"), key=lambda v: [int(n) for n in re.findall(r"\d+", v)])
-    return found[0], found[-1]
+    return (found[0], found[-1]) if found else ("", "")
 
 
 def runs(root: Path) -> list[dict]:

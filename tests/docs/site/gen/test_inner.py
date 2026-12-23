@@ -301,3 +301,47 @@ def test_when_github_does_not_answer_the_page_says_so(site):
       out.filters = seen("#issue-labels").length + seen("#issue-q").length + seen("#issue-more").length;
     """, before="window.fetch = async () => new Response('', { status: 403 });")
     assert out == {"state": True, "fallback": 1, "filters": 0}
+
+
+def test_changelog_version_cannot_add_attributes(monkeypatch):
+    from html.parser import HTMLParser
+    import inner
+
+    monkeypatch.setattr(Path, "read_text", lambda *args, **kwargs: '## 1" onmouseover="alert(1)\n\nNotes\n')
+    entry = sources.changelog(ROOT)[0]
+    class Tags(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.attrs = []
+        def handle_starttag(self, tag, attrs):
+            self.attrs.extend(attrs)
+    parser = Tags()
+    parser.feed(inner._older(entry))
+    assert not any(name == "onmouseover" for name, _ in parser.attrs)
+    assert '&quot;' in inner._anchor(entry["version"])
+
+
+def test_missing_card_versions(monkeypatch):
+    monkeypatch.setattr(sources, "_tsv", lambda path: [{"group": "gpu", "name": "GPU"}])
+    assert sources.releases_of_the_cards(ROOT) == ("", "")
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_nonfinite_numbers_are_invalid(value):
+    assert sources._number(value) is None
+
+
+def test_invalid_fragments_do_not_throw():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    for name in ("site.js", "wiki.js"):
+        source = (ROOT / "docs/site/assets" / name).read_text(encoding="utf-8")
+        # Exercise the real fragment decoding expression or helper without a browser.
+        if name == "site.js":
+            body = source.split("function openTarget() {", 1)[1].split('\n  }', 1)[0]
+            script = 'const location={hash:"#%"}, document={getElementById:()=>null};\n' + '(function() {' + body + '})();'
+        else:
+            expression = "const headings = links.map" + source.split("const headings = links.map", 1)[1].split("\n  });", 1)[0] + "\n  });"
+            script = 'const links=[{hash:"#%"}], document={getElementById:()=>null};\n' + expression
+        subprocess.run([node, "-e", script], check=True, capture_output=True, text=True)
