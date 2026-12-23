@@ -69,7 +69,8 @@ def render(text: str, base: str, page: str = "") -> str:
         for child in token.children or []:
             if child.type == "link_open":
                 target = absolute(str(child.attrGet("href")))
-                dropped = base == WIKI and urllib.parse.urlsplit(target).hostname not in HOSTS
+                parts = urllib.parse.urlsplit(target)
+                dropped = base == WIKI and (parts.scheme != "https" or parts.hostname not in HOSTS)
                 child.attrSet("href", target)
                 if dropped:
                     child.type, child.tag, child.nesting = "text", "", 0

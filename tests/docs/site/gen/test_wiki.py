@@ -64,6 +64,13 @@ def ids(html: str) -> list[str]:
     return re.findall(r'\sid="([^"]*)"', html)
 
 
+def test_wiki_links_require_https():
+    html = sources.render("[insecure](http://github.com/example) [secure](https://github.com/example)", sources.WIKI)
+    assert 'href="http://github.com/example"' not in html
+    assert 'href="https://github.com/example"' in html
+    assert "insecure" in html
+
+
 def test_only_listed_pages_with_something_left_are_published(pages):
     assert [p["slug"] for p in pages] == ["home", "lan-play", "faq"]
     assert set(pages[0]) == {"slug", "title", "html", "headings", "partial", "text"}
