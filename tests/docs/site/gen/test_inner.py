@@ -10,6 +10,7 @@ Run: uv run --with pytest pytest tests/docs/site/gen/test_inner.py
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -34,6 +35,8 @@ BROWSERS = (
 )
 BROWSER = next((b for b in BROWSERS if Path(b).is_file()), None)
 needs_browser = pytest.mark.skipif(not BROWSER, reason="no Edge or Chrome on this machine")
+# GitHub's Ubuntu runners block Chromium's sandbox (AppArmor), and it aborts; these pages are our own build output
+CI_FLAGS = ["--no-sandbox"] if os.environ.get("CI") and sys.platform == "linux" else []
 
 WIKI = {
     "FAQ": "## The game\n\n### Where is my save?\n\nIn the profile folder.\n\n### How do I update?\n\nPress Update.\n\n"
@@ -80,7 +83,7 @@ def run_page(site: Path, name: str, probe: str, fragment: str = "", before: str 
     harness.write_text(html.replace("</body>", script + "</body>"), encoding="utf-8")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         done = subprocess.run(
-            [BROWSER, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}",
+            [BROWSER, "--headless=new", "--disable-gpu", "--no-first-run", *CI_FLAGS, f"--user-data-dir={profile}",
              f"--window-size={width},900", "--virtual-time-budget=5000", "--dump-dom",
              harness.as_uri() + (f"#{fragment}" if fragment else "")],
             capture_output=True, timeout=120, check=True)
